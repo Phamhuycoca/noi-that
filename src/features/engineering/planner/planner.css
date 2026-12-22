@@ -1,0 +1,51 @@
+.content:has(.planner-workspace) {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.body:has(.planner-workspace) {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+.body:has(.planner-workspace) .heading {
+  margin-bottom: 8px;
+}
+.body:has(.planner-workspace) .heading small {
+  display: none;
+}
+.body:has(.planner-workspace) .heading h2 {
+  font-size: 20px;
+}
+.planner-workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.planner-workspace.expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  border-radius: 0;
+}
+.planner-workspace > .row {
+  padding: 10px 14px;
+  border-bottom: 1px solid #e6e9f2;
+}
+
+@media (max-width: 760px) {
+  .planner-workspace > .row > span {
+    display: none;
+  }
+  .body:has(.planner-workspace) {
+    padding: 4px;
+  }
+}
