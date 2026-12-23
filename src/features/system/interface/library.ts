@@ -1,9 +1,15 @@
 import {
   allFields,
+  COMPONENT_COLUMNS,
   emptyConfig,
+  fieldSpan,
+  isBlock,
   makeField,
   parseConfig,
+  type DesignerBlock,
   type DesignerConfig,
+  type DesignerField,
+  type DesignerItem,
 } from "./model";
 
 export type LibraryItem = {
@@ -14,16 +20,69 @@ export type LibraryItem = {
 };
 export type Library = { version: 2; items: LibraryItem[] };
 export const emptyLibrary: Library = { version: 2, items: [] };
-export function copyFields(config: DesignerConfig) {
-  return allFields(config).map((field) => {
-    const fresh = makeField(field.kind);
-    return {
-      ...field,
-      id: fresh.id,
-      name: fresh.name,
-      options: [...field.options],
-    };
-  });
+function copyField(field: DesignerField): DesignerField {
+  const { id, name } = makeField(field.kind);
+  return { ...field, id, name, options: [...field.options] };
+}
+export function copyFields(config: DesignerConfig): DesignerItem[] {
+  return config.fields.map((item) =>
+    isBlock(item)
+      ? { ...item, id: crypto.randomUUID(), fields: item.fields.map(copyField) }
+      : copyField(item),
+  );
+}
+// Components are always laid out on 12 columns; older layouts keep their proportions.
+export function toComponentConfig(config: DesignerConfig): DesignerConfig {
+  const scale = (item: DesignerItem) =>
+    fieldSpan(item, config.columns) / config.columns;
+  const resized = (field: DesignerField, share: number): DesignerField =>
+    share === 1
+      ? { ...field, fullWidth: true, columnSpan: undefined }
+      : {
+          ...field,
+          fullWidth: false,
+          columnSpan: Math.max(1, Math.round(share * COMPONENT_COLUMNS)),
+        };
+  if (config.columns === COMPONENT_COLUMNS && !config.fields.some(isBlock))
+    return config;
+  const fields = config.fields.flatMap((item) =>
+    isBlock(item)
+      ? item.fields.map((field) =>
+          resized(
+            field,
+            scale(item) *
+              (fieldSpan(field, COMPONENT_COLUMNS) / COMPONENT_COLUMNS),
+          ),
+        )
+      : [resized(item, scale(item))],
+  );
+  return {
+    ...config,
+    columns: COMPONENT_COLUMNS,
+    fields:
+      fields.length === 1 ? fields.map((field) => resized(field, 1)) : fields,
+  };
+}
+export function toBlock(config: DesignerConfig): DesignerBlock {
+  return {
+    id: crypto.randomUUID(),
+    kind: "Block",
+    title: config.title,
+    fullWidth: true,
+    fields: allFields(toComponentConfig(config)).map(copyField),
+  };
+}
+// One widget stays editable in place; several keep their layout as a block.
+export function instantiate(config: DesignerConfig): DesignerItem[] {
+  const fields = allFields(config);
+  if (fields.length !== 1) return fields.length ? [toBlock(config)] : [];
+  return [
+    {
+      ...copyField(fields[0]),
+      fullWidth: makeField(fields[0].kind).fullWidth,
+      columnSpan: undefined,
+    },
+  ];
 }
 export function newItem(
   kind: LibraryItem["kind"],
@@ -77,18 +136,7 @@ export function parseLibrary(value: unknown): Library {
 }
 export function loadLibrary(user: string): Library {
   const raw = localStorage.getItem(`orbit:interfaces:v2:${user}`);
-  if (raw !== null) {
-    const library = parseLibrary(JSON.parse(raw));
-    // Preserve earlier grouped templates as interfaces; component presets are single controls.
-    return {
-      ...library,
-      items: library.items.map((item) =>
-        item.kind === "component" && item.config.fields.length > 1
-          ? { ...item, kind: "interface" as const }
-          : item,
-      ),
-    };
-  }
+  if (raw !== null) return parseLibrary(JSON.parse(raw));
   const legacy = localStorage.getItem(`orbit:interface:v1:${user}`);
   return legacy
     ? {

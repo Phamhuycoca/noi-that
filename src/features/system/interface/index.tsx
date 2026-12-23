@@ -14,18 +14,14 @@ import {
 import { PlusOutlined, SearchOutlined } from "@ant-design/icons";
 import InterfaceEditor from "./Editor";
 import { Renderer } from "./Renderer";
-import {
-  allFields,
-  controlNames,
-  parseConfig,
-  type DesignerConfig,
-} from "./model";
+import { allFields, parseConfig, type DesignerConfig } from "./model";
 import {
   copyFields,
   emptyLibrary,
   loadLibrary,
   newItem,
   parseLibrary,
+  toComponentConfig,
   type Library,
   type LibraryItem,
 } from "./library";
@@ -63,16 +59,16 @@ export default function InterfaceDesigner({ user }: { user: string }) {
   }
   function save(entry: LibraryItem, config: DesignerConfig) {
     try {
-      const validated = parseConfig(config);
+      const validated = parseConfig(
+        entry.kind === "component" ? toComponentConfig(config) : config,
+      );
       validated.title = validated.title.trim();
       if (!validated.title) {
         msg.warning("Vui lòng nhập tên.");
         return false;
       }
-      if (entry.kind === "component" && validated.fields.length !== 1) {
-        msg.warning(
-          "Mỗi component là một control Ant Design. Vui lòng chọn một control.",
-        );
+      if (entry.kind === "component" && !validated.fields.length) {
+        msg.warning("Component cần ít nhất một widget.");
         return false;
       }
       if (
@@ -165,8 +161,8 @@ export default function InterfaceDesigner({ user }: { user: string }) {
             <div>
               <h3>Thư viện giao diện</h3>
               <p className="interface-help">
-                Quản lý giao diện và mẫu control Ant Design. Dữ liệu lưu theo
-                tài khoản trên trình duyệt này.
+                Quản lý giao diện và component ghép từ widget Ant Design. Dữ
+                liệu lưu theo tài khoản trên trình duyệt này.
               </p>
             </div>
             <Button
@@ -210,7 +206,7 @@ export default function InterfaceDesigner({ user }: { user: string }) {
                   ? "Không tìm thấy kết quả"
                   : kind === "interface"
                     ? "Chưa có giao diện. Tạo giao diện đầu tiên để bắt đầu."
-                    : "Chưa có mẫu control. Chọn Input, Select hoặc control Ant Design khác để cấu hình và lưu."
+                    : "Chưa có component. Tạo component từ một hoặc nhiều widget Ant Design để dùng lại."
               }
             />
           ) : (
@@ -222,24 +218,24 @@ export default function InterfaceDesigner({ user }: { user: string }) {
                   aria-label={`${entry.kind === "interface" ? "Giao diện" : "Component"} ${entry.config.title}`}
                 >
                   <Tag color={kind === "interface" ? "blue" : "purple"}>
-                    {kind === "interface"
-                      ? "Giao diện"
-                      : controlNames[allFields(entry.config)[0]?.kind] ||
-                        "Control Ant Design"}
+                    {kind === "interface" ? "Giao diện" : "Component"}
                   </Tag>
                   <h3>{entry.config.title}</h3>
                   <p>
-                    {entry.config.fields.length} trường · {entry.config.columns}{" "}
-                    cột
+                    {kind === "interface"
+                      ? `${allFields(entry.config).length} trường · ${entry.config.columns} cột`
+                      : `${allFields(entry.config).length} widget`}
                   </p>
                   <div className="interface-card-fields">
-                    {entry.config.fields.slice(0, 4).map((field) => (
-                      <span key={field.id}>
-                        {field.title || "Chưa đặt nhãn"}
-                      </span>
-                    ))}
-                    {entry.config.fields.length > 4 && (
-                      <span>+{entry.config.fields.length - 4} trường</span>
+                    {allFields(entry.config)
+                      .slice(0, 4)
+                      .map((field) => (
+                        <span key={field.id}>
+                          {field.title || "Chưa đặt nhãn"}
+                        </span>
+                      ))}
+                    {allFields(entry.config).length > 4 && (
+                      <span>+{allFields(entry.config).length - 4} trường</span>
                     )}
                   </div>
                   <p className="interface-help">

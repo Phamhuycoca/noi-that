@@ -174,7 +174,7 @@ it("renders all Formily Antd controls and validates required fields", async () =
   );
 });
 
-it("configures one Ant Design control per preset and preserves old grouped templates as interfaces", () => {
+it("keeps an old grouped component in the component list", () => {
   localStorage.setItem(
     "orbit:interfaces:v2:controls-test",
     JSON.stringify({
@@ -194,31 +194,21 @@ it("configures one Ant Design control per preset and preserves old grouped templ
     }),
   );
   render(<InterfaceDesigner user="controls-test" />);
-  expect(
-    screen.getByRole("article", { name: "Giao diện Mẫu cũ" }),
-  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("tab", { name: "Component của tôi (1)" }));
+  const card = screen.getByRole("article", { name: "Component Mẫu cũ" });
+  expect(within(card).getByText("2 widget")).toBeTruthy();
+});
+
+it("refuses to save an empty component", async () => {
+  render(<InterfaceDesigner user="empty-test" />);
   fireEvent.click(screen.getByRole("tab", { name: "Component của tôi (0)" }));
   fireEvent.click(screen.getByRole("button", { name: "Tạo component" }));
-  fireEvent.click(screen.getByRole("button", { name: "Thêm Ô nhập văn bản" }));
-  fireEvent.click(
-    screen.getByRole("button", { name: "Thêm Danh sách lựa chọn" }),
-  );
-  fireEvent.change(screen.getByLabelText("Lựa chọn (mỗi dòng một giá trị)"), {
-    target: { value: "Gỗ sồi\nGỗ óc chó" },
-  });
   fireEvent.click(screen.getByRole("button", { name: "Lưu component" }));
-  const saved = JSON.parse(
-    localStorage.getItem("orbit:interfaces:v2:controls-test")!,
-  );
-  const preset = saved.items.find(
-    (item: { kind: string }) => item.kind === "component",
-  );
-  expect(preset.config.fields).toHaveLength(1);
-  expect(preset.config.fields[0]).toMatchObject({
-    kind: "Select",
-    options: ["Gỗ sồi", "Gỗ óc chó"],
-  });
+  await screen.findByText("Component cần ít nhất một widget.");
+  expect(localStorage.getItem("orbit:interfaces:v2:empty-test")).toBeNull();
 });
+
+it.todo("saves a component made of several widgets");
 
 it("validates required fields inside a component block", async () => {
   const { container } = render(
