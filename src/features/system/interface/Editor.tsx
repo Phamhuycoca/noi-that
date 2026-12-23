@@ -15,11 +15,9 @@ import {
 import {
   SortableContext,
   arrayMove,
-  useSortable,
   sortableKeyboardCoordinates,
   rectSortingStrategy,
 } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import {
   Button,
   Empty,
@@ -33,19 +31,19 @@ import {
   Tag,
   message,
 } from "antd";
-import {
-  HolderOutlined,
-  PlusOutlined,
-  DeleteOutlined,
-  CopyOutlined,
-  ArrowUpOutlined,
-  ArrowDownOutlined,
-} from "@ant-design/icons";
+import { HolderOutlined, PlusOutlined } from "@ant-design/icons";
 import {
   components,
   controlNames,
   hasOptions,
+  allFields,
+  isBlock,
   fieldSpan,
+  MAX_FIELDS,
+  MAX_HEIGHT,
+  MIN_HEIGHT,
+  minSpan,
+  gridGap,
   makeField,
   parseConfig,
   toSchema,
@@ -53,11 +51,20 @@ import {
   type ComponentKind,
   type DesignerConfig,
   type DesignerField,
+  type DesignerBlock,
+  type DesignerItem,
 } from "./model";
 import { Renderer } from "./Renderer";
-import { ControlPreview } from "./ControlPreview";
+import { BlockCard } from "./BlockCard";
+import { FieldCard } from "./FieldCard";
 import { ResizeHandle, type Size } from "./ResizeHandle";
-import { copyFields, type LibraryItem } from "./library";
+import {
+  copyFields,
+  instantiate,
+  toComponentConfig,
+  toInterfaceConfig,
+  type LibraryItem,
+} from "./library";
 import "./styles.css";
 
 function PaletteItem({ kind, add }: { kind: ComponentKind; add: () => void }) {
@@ -113,7 +120,7 @@ function SavedComponent({ item, add }: { item: LibraryItem; add: () => void }) {
         {...listeners}
       >
         <HolderOutlined /> {item.config.title}{" "}
-        <small>({item.config.fields.length} trường)</small>
+        <small>({allFields(item.config).length} widget)</small>
       </button>
       <Button
         type="text"
@@ -122,145 +129,6 @@ function SavedComponent({ item, add }: { item: LibraryItem; add: () => void }) {
         aria-label={`Thêm component ${item.config.title}`}
         onClick={add}
       />
-    </div>
-  );
-}
-function FieldCard({
-  field,
-  selected,
-  select,
-  remove,
-  duplicate,
-  move,
-  first,
-  last,
-  columns,
-  resize,
-}: {
-  field: DesignerField;
-  selected: boolean;
-  select: () => void;
-  remove: () => void;
-  duplicate: () => void;
-  move: (offset: number) => void;
-  first: boolean;
-  last: boolean;
-  columns: number;
-  resize: (span: number) => void;
-}) {
-  const cardRef = useRef<HTMLDivElement>(null);
-  const [draftSpan, setDraftSpan] = useState<number>();
-  const span = draftSpan ?? fieldSpan(field, columns);
-  const {
-    setNodeRef,
-    attributes,
-    listeners,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: field.id });
-  return (
-    <div
-      ref={(node) => {
-        setNodeRef(node);
-        cardRef.current = node;
-      }}
-      className={`interface-field ${selected ? "is-selected" : ""}`}
-      style={{
-        transform: CSS.Transform.toString(transform),
-        transition,
-        opacity: isDragging ? 0.45 : 1,
-        gridColumn: `span ${span}`,
-      }}
-    >
-      <div className="interface-field-bar">
-        <button
-          className="interface-drag"
-          aria-label={`Di chuyển ${field.title}`}
-          {...attributes}
-          {...listeners}
-        >
-          <HolderOutlined />
-        </button>
-        <button className="interface-field-title" onClick={select}>
-          {field.required && <span className="interface-required">* </span>}
-          {field.title || "Chưa đặt nhãn"}
-        </button>
-        <Button
-          size="small"
-          type="text"
-          disabled={first}
-          aria-label={`Đưa ${field.title} lên`}
-          icon={<ArrowUpOutlined />}
-          onClick={() => move(-1)}
-        />
-        <Button
-          size="small"
-          type="text"
-          disabled={last}
-          aria-label={`Đưa ${field.title} xuống`}
-          icon={<ArrowDownOutlined />}
-          onClick={() => move(1)}
-        />
-        <Button
-          size="small"
-          type="text"
-          aria-label={`Nhân bản ${field.title}`}
-          icon={<CopyOutlined />}
-          onClick={duplicate}
-        />
-        <Button
-          size="small"
-          type="text"
-          danger
-          aria-label={`Xóa ${field.title}`}
-          icon={<DeleteOutlined />}
-          onClick={remove}
-        />
-      </div>
-      <div
-        className={`interface-field-sample sample-${field.kind}`}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            select();
-          }
-        }}
-        onClick={select}
-        aria-label={`Cấu hình ${field.title}`}
-      >
-        <div inert style={{ pointerEvents: "none" }}>
-          <ControlPreview field={field} />
-        </div>
-      </div>
-      <small>
-        {controlNames[field.kind]} · {field.name}
-      </small>
-      {columns > 1 && (
-        <ResizeHandle
-          horizontal
-          label={`Kéo giãn ${field.title}`}
-          read={() => ({ width: fieldSpan(field, columns), height: 1 })}
-          bounds={() => {
-            const grid = cardRef.current?.parentElement;
-            const style = grid ? getComputedStyle(grid) : undefined;
-            const gap = Number.parseFloat(style?.columnGap ?? "12") || 12;
-            const padding =
-              (Number.parseFloat(style?.paddingLeft ?? "0") || 0) +
-              (Number.parseFloat(style?.paddingRight ?? "0") || 0);
-            return {
-              min: { width: 1, height: 1 },
-              max: { width: columns, height: 1 },
-              pixelsPerUnit:
-                ((grid?.clientWidth ?? 600) - padding + gap) / columns,
-            };
-          }}
-          preview={(size) => setDraftSpan(size?.width)}
-          commit={(size) => resize(size.width)}
-        />
-      )}
     </div>
   );
 }
@@ -290,6 +158,7 @@ function Canvas({
         className={`interface-canvas ${isOver ? "is-over" : ""}`}
         style={{
           gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+          columnGap: gridGap(columns),
           minHeight: shown?.height ?? 420,
         }}
       >
@@ -312,6 +181,16 @@ function Canvas({
       />
     </div>
   );
+}
+function spanOptions(
+  item: Parameters<typeof fieldSpan>[0],
+  columns: DesignerConfig["columns"],
+) {
+  const first = Math.min(minSpan(columns), fieldSpan(item, columns));
+  return Array.from({ length: columns - first + 1 }, (_, i) => ({
+    value: first + i,
+    label: `${first + i} / ${columns} cột`,
+  }));
 }
 function download(value: unknown, filename: string) {
   const url = URL.createObjectURL(
@@ -342,11 +221,16 @@ export default function InterfaceEditor({
     past: DesignerConfig[];
     current: DesignerConfig;
     future: DesignerConfig[];
-  }>({ past: [], current: item.config, future: [] });
+  }>(() => ({
+    past: [],
+    current:
+      item.kind === "component" ? toComponentConfig(item.config) : item.config,
+    future: [],
+  }));
   const config = history.current;
-  const isControl = item.kind === "component";
+  const isComponent = item.kind === "component";
   const [saved, setSaved] = useState<string | undefined>(
-    savedInitially ? JSON.stringify(item.config) : undefined,
+    savedInitially ? JSON.stringify(config) : undefined,
   );
   const [componentDraft, setComponentDraft] = useState<DesignerConfig>();
   const [dragLabel, setDragLabel] = useState<string>();
@@ -356,7 +240,12 @@ export default function InterfaceEditor({
   const [modal, setModal] = useState<"preview" | "json">();
   const [msg, context] = message.useMessage();
   const fileInput = useRef<HTMLInputElement>(null);
-  const field = config.fields.find((item) => item.id === selected);
+  const selectedItem = config.fields.find((item) => item.id === selected);
+  const block =
+    selectedItem && isBlock(selectedItem) ? selectedItem : undefined;
+  const field =
+    selectedItem && !isBlock(selectedItem) ? selectedItem : undefined;
+  const widgetCount = allFields(config).length;
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, {
@@ -380,30 +269,44 @@ export default function InterfaceEditor({
       future: [],
     }));
   }
-  function add(kind: ComponentKind, at = config.fields.length) {
-    if (isControl) {
-      const control = makeField(kind);
-      change({ ...config, columns: 1, fields: [control] });
-      setSelected(control.id);
-      return;
-    }
-    if (config.fields.length >= 100) {
-      msg.warning("Mỗi biểu mẫu tối đa 100 component.");
-      return;
-    }
-    const item = makeField(kind),
-      fields = [...config.fields];
-    fields.splice(at, 0, item);
-    change({ ...config, fields });
-    setSelected(item.id);
+  function hasRoom(count: number) {
+    if (widgetCount + count <= MAX_FIELDS) return true;
+    msg.warning(
+      count > 1
+        ? "Mỗi giao diện tối đa 100 trường."
+        : "Mỗi biểu mẫu tối đa 100 widget.",
+    );
+    return false;
   }
-  function patch(values: Partial<DesignerField>) {
+  function add(kind: ComponentKind, at = config.fields.length) {
+    if (!hasRoom(1)) return;
+    const added = makeField(kind),
+      fields = [...config.fields];
+    if (isComponent && !added.fullWidth) added.columnSpan = 6;
+    fields.splice(at, 0, added);
+    change({ ...config, fields });
+    setSelected(added.id);
+  }
+  function patchItem(
+    id: string | undefined,
+    values: Partial<DesignerField> | Pick<DesignerBlock, "title">,
+  ) {
     change({
       ...config,
       fields: config.fields.map((item) =>
-        item.id === selected ? { ...item, ...values } : item,
+        item.id === id ? ({ ...item, ...values } as DesignerItem) : item,
       ),
     });
+  }
+  const patch = (values: Partial<DesignerField>) => patchItem(selected, values);
+  function duplicate(source: DesignerItem, index: number) {
+    if (!hasRoom(isBlock(source) ? source.fields.length : 1)) return;
+    const [copy] = copyFields({ ...config, fields: [source] });
+    copy.title = `${source.title.slice(0, 110)} (bản sao)`;
+    const fields = [...config.fields];
+    fields.splice(index + 1, 0, copy);
+    change({ ...config, fields });
+    setSelected(copy.id);
   }
   function move(id: string, target: number) {
     const source = config.fields.findIndex((item) => item.id === id);
@@ -433,17 +336,10 @@ export default function InterfaceEditor({
     else move(String(active.id), index < 0 ? config.fields.length - 1 : index);
   }
   function addTemplate(template: LibraryItem, at = config.fields.length) {
-    if (item.kind === "component") {
-      const fields = copyFields(template.config).slice(0, 1);
-      change({ ...config, columns: 1, fields });
-      setSelected(fields[0]?.id);
-      return;
-    }
-    if (config.fields.length + template.config.fields.length > 100) {
-      msg.warning("Mỗi giao diện tối đa 100 trường.");
-      return;
-    }
-    const inserted = copyFields(template.config),
+    if (!hasRoom(allFields(template.config).length)) return;
+    const inserted = isComponent
+        ? copyFields(toComponentConfig(template.config))
+        : instantiate(template.config),
       fields = [...config.fields];
     fields.splice(at, 0, ...inserted);
     change({ ...config, fields });
@@ -455,11 +351,7 @@ export default function InterfaceEditor({
       if (file.size > 200000)
         throw Error("Tệp cấu hình không được vượt quá 200 KB.");
       const next = parseConfig(JSON.parse(await file.text()));
-      if (item.kind === "component" && next.fields.length !== 1)
-        throw Error(
-          "Cấu hình component phải chứa đúng một control Ant Design.",
-        );
-      change(next);
+      change(isComponent ? toComponentConfig(next) : toInterfaceConfig(next));
       setSelected(undefined);
       msg.success("Đã nhập cấu hình. Bấm Lưu cấu hình để giữ thay đổi.");
     } catch (error) {
@@ -494,7 +386,7 @@ export default function InterfaceEditor({
           <Tag color={dirty ? "orange" : "green"}>
             {dirty ? "Chưa lưu" : "Đã đồng bộ bản lưu"}
           </Tag>
-          <span>{config.fields.length} component</span>
+          <span>{widgetCount} widget</span>
         </div>
         <Space wrap>
           <Button
@@ -556,7 +448,7 @@ export default function InterfaceEditor({
       </div>
       <p className="interface-help">
         {item.kind === "component"
-          ? "Chọn một control Ant Design bên trái, chỉnh thuộc tính rồi lưu thành mẫu dùng lại. Chọn control khác sẽ thay thế control hiện tại."
+          ? "Kéo các widget Ant Design vào component hoặc bấm + để thêm. Kéo góc widget để đổi chiều rộng và chiều cao, rồi lưu để dùng lại."
           : "Kéo các control Ant Design vào giao diện hoặc bấm + để thêm. Chọn control để chỉnh thuộc tính."}{" "}
         Bản lưu chỉ có trên trình duyệt này.
       </p>
@@ -585,7 +477,7 @@ export default function InterfaceEditor({
                 <PaletteItem key={kind} kind={kind} add={() => add(kind)} />
               ))}
             </div>
-            <h3>Mẫu control đã lưu</h3>
+            <h3>Component đã lưu</h3>
             {templates.length ? (
               templates.map((template) => (
                 <SavedComponent
@@ -596,7 +488,7 @@ export default function InterfaceEditor({
               ))
             ) : (
               <p className="interface-help">
-                Chưa có mẫu riêng. Chọn một control rồi lưu cấu hình vào thư
+                Chưa có component nào. Tạo component hoặc lưu một widget vào thư
                 viện.
               </p>
             )}
@@ -634,64 +526,42 @@ export default function InterfaceEditor({
                     <Empty description="Kéo component vào đây để bắt đầu" />
                   </div>
                 )}
-                {config.fields.map((item, index) => (
-                  <FieldCard
-                    key={item.id}
-                    field={item}
-                    columns={config.columns}
-                    resize={(columnSpan) =>
-                      change({
-                        ...config,
-                        fields: config.fields.map((field) =>
-                          field.id === item.id
-                            ? { ...field, columnSpan, fullWidth: false }
-                            : field,
-                        ),
-                      })
-                    }
-                    selected={item.id === selected}
-                    select={() => setSelected(item.id)}
-                    first={index === 0}
-                    last={index === config.fields.length - 1}
-                    move={(offset) => move(item.id, index + offset)}
-                    remove={() => {
+                {config.fields.map((item, index) => {
+                  const actions = {
+                    columns: config.columns,
+                    selected: item.id === selected,
+                    select: () => setSelected(item.id),
+                    first: index === 0,
+                    last: index === config.fields.length - 1,
+                    move: (offset: number) => move(item.id, index + offset),
+                    remove: () => {
                       change({
                         ...config,
                         fields: config.fields.filter((f) => f.id !== item.id),
                       });
                       if (selected === item.id) setSelected(undefined);
-                    }}
-                    duplicate={() => {
-                      if (isControl) {
-                        msg.info("Mỗi mẫu component chỉ chứa một control.");
-                        return;
-                      }
-                      if (config.fields.length >= 100) {
-                        msg.warning("Mỗi biểu mẫu tối đa 100 component.");
-                        return;
-                      }
-                      const copy = {
-                        ...item,
-                        ...(({ id, name }) => ({ id, name }))(
-                          makeField(item.kind),
-                        ),
-                        title: `${item.title.slice(0, 110)} (bản sao)`,
-                      };
-                      const fields = [...config.fields];
-                      fields.splice(index + 1, 0, copy);
-                      change({ ...config, fields });
-                      setSelected(copy.id);
-                    }}
-                  />
-                ))}
+                    },
+                    duplicate: () => duplicate(item, index),
+                    resize: (size: { columnSpan?: number; height?: number }) =>
+                      patchItem(item.id, {
+                        ...size,
+                        ...(size.columnSpan ? { fullWidth: false } : {}),
+                      }),
+                  };
+                  return isBlock(item) ? (
+                    <BlockCard key={item.id} block={item} {...actions} />
+                  ) : (
+                    <FieldCard key={item.id} field={item} {...actions} />
+                  );
+                })}
               </Canvas>
             </SortableContext>
           </div>
           <aside className="interface-panel interface-settings">
             <h3>Cấu hình biểu mẫu</h3>
             <p className="interface-help">
-              Kéo góc dưới bên phải để đổi kích thước giao diện. Kéo cạnh phải
-              của control để đổi số cột chiếm chỗ.
+              Kéo góc dưới bên phải của vùng thiết kế để đổi kích thước chung.
+              Kéo góc của từng widget để đổi chiều rộng và chiều cao.
             </p>
             <label htmlFor="interface-width-px">
               Chiều rộng giao diện (px)
@@ -747,18 +617,61 @@ export default function InterfaceEditor({
               value={config.title}
               onChange={(e) => change({ ...config, title: e.target.value })}
             />
-            <label htmlFor="interface-columns">Số cột</label>
-            <Select
-              id="interface-columns"
-              value={config.columns}
-              options={[1, 2, 3].map((value) => ({
-                value,
-                label: `${value} cột`,
-              }))}
-              onChange={(columns) => change({ ...config, columns })}
-            />
-            <h3>Thuộc tính component</h3>
-            {field ? (
+            {!isComponent && (
+              <>
+                <label htmlFor="interface-columns">Số cột</label>
+                <Select
+                  id="interface-columns"
+                  value={config.columns}
+                  options={[1, 2, 3].map((value) => ({
+                    value,
+                    label: `${value} cột`,
+                  }))}
+                  onChange={(columns) => change({ ...config, columns })}
+                />
+              </>
+            )}
+            <h3>{block ? "Thuộc tính khối" : "Thuộc tính widget"}</h3>
+            {block ? (
+              <>
+                <Tag color="purple">{block.fields.length} widget</Tag>
+                <label htmlFor="interface-block-title">Tên khối</label>
+                <Input
+                  id="interface-block-title"
+                  value={block.title}
+                  maxLength={120}
+                  onChange={(e) =>
+                    patchItem(block.id, { title: e.target.value })
+                  }
+                />
+                <div className="interface-setting-row">
+                  <label htmlFor="interface-block-width">
+                    Chiếm toàn bộ hàng
+                  </label>
+                  <Switch
+                    id="interface-block-width"
+                    checked={block.fullWidth}
+                    onChange={(fullWidth) =>
+                      patch({ fullWidth, columnSpan: undefined })
+                    }
+                  />
+                </div>
+                <label htmlFor="interface-block-span">
+                  Chiều rộng khối (số cột)
+                </label>
+                <Select
+                  id="interface-block-span"
+                  value={fieldSpan(block, config.columns)}
+                  options={spanOptions(block, config.columns)}
+                  onChange={(columnSpan) =>
+                    patch({ columnSpan, fullWidth: false })
+                  }
+                />
+                <p className="interface-help">
+                  Sửa widget trong màn hình component rồi thêm lại khối.
+                </p>
+              </>
+            ) : field ? (
               <>
                 <Tag>{controlNames[field.kind]}</Tag>
                 <Button
@@ -790,7 +703,7 @@ export default function InterfaceEditor({
                     if (name === field.name) return;
                     if (
                       !validName(name) ||
-                      config.fields.some(
+                      allFields(config).some(
                         (f) => f.id !== field.id && f.name === name,
                       )
                     ) {
@@ -829,19 +742,34 @@ export default function InterfaceEditor({
                   />
                 </div>
                 <label htmlFor="interface-span">
-                  Chiều rộng control (số cột)
+                  Chiều rộng widget (số cột)
                 </label>
                 <Select
                   id="interface-span"
                   value={fieldSpan(field, config.columns)}
-                  options={Array.from({ length: config.columns }, (_, i) => ({
-                    value: i + 1,
-                    label: `${i + 1} / ${config.columns} cột`,
-                  }))}
+                  options={spanOptions(field, config.columns)}
                   onChange={(columnSpan) =>
                     patch({ columnSpan, fullWidth: false })
                   }
                 />
+                <label htmlFor="interface-field-height">
+                  Chiều cao widget (px)
+                </label>
+                <InputNumber
+                  id="interface-field-height"
+                  min={MIN_HEIGHT}
+                  max={MAX_HEIGHT}
+                  precision={0}
+                  value={field.height ?? null}
+                  placeholder="Tự động"
+                  onChange={(height) => patch({ height: height ?? undefined })}
+                />
+                <Button
+                  disabled={field.height === undefined}
+                  onClick={() => patch({ height: undefined })}
+                >
+                  Chiều cao tự động
+                </Button>
                 {hasOptions(field.kind) && (
                   <>
                     <label htmlFor="interface-options">

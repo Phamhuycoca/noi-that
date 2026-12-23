@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { createForm } from "@formily/core";
 import { connect, createSchemaField } from "@formily/react";
 // This adapter publishes CommonJS only; its advertised `esm` entry is absent.
@@ -16,7 +16,8 @@ import { TimePicker } from "@designable-next/formily-antd-v6/lib/time-picker/ind
 import { Button, message, Slider as AntSlider, Rate as AntRate } from "antd";
 const Slider = connect(AntSlider);
 const Rate = connect(AntRate);
-import { toSchema, type DesignerConfig } from "./model";
+import { gridGap, toSchema, type DesignerConfig } from "./model";
+import "./styles.css";
 
 function Grid({
   columns,
@@ -34,6 +35,7 @@ function Grid({
       className="interface-form-grid"
       style={{
         gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+        columnGap: gridGap(columns),
         width,
         maxWidth: "100%",
         minHeight: height,
@@ -47,18 +49,25 @@ function Grid({
 function Cell({
   fullWidth,
   span,
+  minHeight,
   children,
 }: {
   fullWidth: boolean;
   span?: number;
+  minHeight?: number;
   children: ReactNode;
 }) {
   return (
     <div
-      style={{
-        minWidth: 0,
-        gridColumn: fullWidth ? "1 / -1" : `span ${span ?? 1}`,
-      }}
+      className={`interface-form-cell ${minHeight ? "has-frame" : ""}`}
+      style={
+        {
+          minWidth: 0,
+          gridColumn: fullWidth ? "1 / -1" : `span ${span ?? 1}`,
+          // Applied below the label, where the designer measures the widget.
+          "--interface-frame": minHeight ? `${minHeight}px` : undefined,
+        } as CSSProperties
+      }
     >
       {children}
     </div>

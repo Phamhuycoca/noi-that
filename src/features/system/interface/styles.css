@@ -29,6 +29,11 @@
   width: 22px;
   height: 28px;
 }
+.interface-resize-handle.interface-field-corner {
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+}
 .interface-resize-handle:focus-visible {
   outline: 2px solid #5146e5;
   outline-offset: 3px;
@@ -194,6 +199,29 @@
   border-color: #5146e5;
   box-shadow: 0 0 0 1px #5146e5;
 }
+.interface-block {
+  background: #f5f3ff;
+}
+.interface-block-body {
+  margin: 10px 0;
+  padding: 10px;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+.interface-block-body:focus-visible {
+  outline: 2px solid #5146e5;
+  outline-offset: 2px;
+}
+.interface-form-grid.interface-block-grid {
+  row-gap: 12px;
+  pointer-events: none;
+}
+.interface-block-label {
+  margin-bottom: 6px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
 .interface-field-bar {
   gap: 2px;
   flex-wrap: wrap;
@@ -219,6 +247,10 @@
   background: #fafafa;
   text-align: left;
   cursor: pointer;
+}
+/* Controls must follow the pointer while being resized. */
+.interface-field-sample * {
+  transition: none !important;
 }
 .interface-field-sample.sample-TextArea {
   min-height: 70px;
@@ -254,6 +286,10 @@
   display: grid;
   gap: 0 20px;
 }
+/* Formily sets its own min-height with higher priority. */
+.interface-form-cell.has-frame .ant-formily-item-control-content-component {
+  min-height: var(--interface-frame) !important;
+}
 .interface-json {
   background: #f8fafc;
   padding: 16px;
@@ -275,7 +311,8 @@
   .interface-form-grid > div {
     grid-column: 1 / -1 !important;
   }
-  .interface-resize-handle.horizontal {
+  .interface-resize-handle.horizontal,
+  .interface-resize-handle.interface-field-corner {
     display: none;
   }
   .interface-workspace {
