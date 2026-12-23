@@ -30,6 +30,7 @@ Người dùng tạo sẵn các khối nhập liệu (ví dụ "Thông tin khác
 - Giao diện giữ lưới 1–3 cột; khối mặc định chiếm toàn bộ hàng và kéo được chiều rộng theo cột. Lưới 12 cột chỉ dùng trong component và bên trong khối.
 - Widget trong khối được sửa thuộc tính trong màn hình component, không sửa trực tiếp trong giao diện.
 - Component cũ có một widget 1 cột được mở như widget rộng 12/12.
+- Component chỉ có một widget khi thêm vào giao diện là widget rời như hiện nay, để vẫn sửa được nhãn tại chỗ; từ hai widget trở lên mới thành khối.
 - Bỏ việc tự chuyển component nhiều trường thành giao diện khi tải; các mục đã được lưu thành giao diện thì giữ nguyên.
 - Chiều cao 32–800px; bỏ trống là tự động.
 
