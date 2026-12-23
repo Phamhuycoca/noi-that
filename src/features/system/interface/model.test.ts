@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { emptyConfig, makeField, parseConfig, toSchema } from "./model";
+import {
+  allFields,
+  controlStyle,
+  emptyConfig,
+  frameHeight,
+  makeField,
+  parseConfig,
+  toSchema,
+  type DesignerBlock,
+} from "./model";
 
 describe("interface configuration", () => {
   it("round-trips exported configuration and rejects duplicate data keys", () => {
@@ -57,5 +66,79 @@ describe("interface configuration", () => {
     expect(layout.properties[notes.id].properties.notes["x-component"]).toBe(
       "Input.TextArea",
     );
+  });
+});
+
+describe("component blocks and widget sizes", () => {
+  const inner = {
+    ...makeField("Input"),
+    name: "customer",
+    columnSpan: 6,
+    height: 48,
+  };
+  const block: DesignerBlock = {
+    id: "b1",
+    kind: "Block",
+    title: "Khách",
+    fullWidth: true,
+    fields: [inner],
+  };
+  it("round-trips a block with sized widgets", () => {
+    const config = { ...emptyConfig, fields: [block] };
+    expect(parseConfig(JSON.parse(JSON.stringify(config)))).toEqual(config);
+    expect(allFields(config)).toEqual([inner]);
+  });
+  it.each([
+    ["height below the minimum", [{ ...inner, height: 31 }]],
+    ["height above the maximum", [{ ...inner, height: 801 }]],
+    ["fractional height", [{ ...inner, height: 40.5 }]],
+    ["span wider than the grid", [{ ...inner, columnSpan: 13 }]],
+    ["nested block", [{ ...block, fields: [{ ...block, id: "b2" }] }]],
+    ["empty block", [{ ...block, fields: [] }]],
+    ["name reused outside the block", [block, { ...inner, id: "other" }]],
+    ["id reused outside the block", [block, { ...inner, name: "other" }]],
+    [
+      "more than 100 widgets including nested ones",
+      [
+        {
+          ...block,
+          fields: Array.from({ length: 100 }, () => makeField("Input")),
+        },
+        makeField("Input"),
+      ],
+    ],
+  ])("rejects %s", (_, fields) => {
+    expect(() => parseConfig({ ...emptyConfig, fields })).toThrow();
+  });
+  it("accepts 100 widgets in one block and rejects an unknown grid", () => {
+    const fields = [
+      {
+        ...block,
+        fields: Array.from({ length: 100 }, () => makeField("Input")),
+      },
+    ];
+    expect(allFields(parseConfig({ ...emptyConfig, fields }))).toHaveLength(
+      100,
+    );
+    expect(() => parseConfig({ ...emptyConfig, columns: 4 })).toThrow();
+  });
+  it("nests a 12-column grid with exact sizes in the schema", () => {
+    const schema = JSON.parse(
+      JSON.stringify(toSchema({ ...emptyConfig, fields: [block] })),
+    );
+    const grid = schema.properties.layout.properties.b1.properties.grid;
+    expect(grid["x-component-props"].columns).toBe(12);
+    const cell = grid.properties[inner.id];
+    expect(cell["x-component-props"].span).toBe(6);
+    expect(cell.properties.customer["x-component-props"].style.height).toBe(48);
+  });
+  it("sizes only the frame of controls with a fixed shape", () => {
+    for (const kind of ["Switch", "Checkbox", "Rate"] as const) {
+      const field = { ...makeField(kind), height: 80 };
+      expect(controlStyle(field)).toEqual({});
+      expect(frameHeight(field)).toBe(80);
+    }
+    expect(controlStyle(inner)).toEqual({ width: "100%", height: 48 });
+    expect(frameHeight(inner)).toBeUndefined();
   });
 });

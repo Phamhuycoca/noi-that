@@ -219,3 +219,31 @@ it("configures one Ant Design control per preset and preserves old grouped templ
     options: ["Gỗ sồi", "Gỗ óc chó"],
   });
 });
+
+it("validates required fields inside a component block", async () => {
+  const { container } = render(
+    <Renderer
+      config={{
+        ...emptyConfig,
+        fields: [
+          {
+            id: "customer-block",
+            kind: "Block",
+            title: "Khách hàng",
+            fullWidth: true,
+            fields: [{ ...makeField("Input"), required: true }],
+          },
+        ],
+      }}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Kiểm tra biểu mẫu" }));
+  await screen.findByText("Vui lòng kiểm tra các trường bắt buộc.");
+  fireEvent.change(container.querySelector("input")!, {
+    target: { value: "Khách hàng A" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Kiểm tra biểu mẫu" }));
+  await screen.findByText(
+    "Dữ liệu hợp lệ. Đây là bản xem trước, dữ liệu chưa được gửi lên máy chủ.",
+  );
+});

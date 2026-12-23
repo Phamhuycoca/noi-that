@@ -10,13 +10,13 @@ import {
   Slider,
   Rate,
 } from "antd";
-import type { DesignerField } from "./model";
+import { controlStyle, type DesignerField } from "./model";
 
 // The canvas shows real Ant Design controls. The surrounding card owns selection.
 export function ControlPreview({ field }: { field: DesignerField }) {
   const props = {
     placeholder: field.placeholder || undefined,
-    style: { width: "100%" },
+    style: controlStyle(field),
   };
   const options = field.options
     .filter(Boolean)
@@ -25,7 +25,12 @@ export function ControlPreview({ field }: { field: DesignerField }) {
     case "Input":
       return <Input {...props} />;
     case "TextArea":
-      return <Input.TextArea {...props} rows={3} />;
+      return (
+        <Input.TextArea
+          {...props}
+          rows={field.height === undefined ? 3 : undefined}
+        />
+      );
     case "Password":
       return <Input.Password {...props} autoComplete="new-password" />;
     case "NumberPicker":
@@ -41,11 +46,13 @@ export function ControlPreview({ field }: { field: DesignerField }) {
     case "Checkbox":
       return <Checkbox />;
     case "Radio":
-      return <Radio.Group options={options} />;
+      return <Radio.Group style={props.style} options={options} />;
     case "CheckboxGroup":
-      return <Checkbox.Group options={options} />;
+      return <Checkbox.Group style={props.style} options={options} />;
     case "Slider":
-      return <Slider />;
+      return (
+        <Slider style={field.height ? { height: field.height } : undefined} />
+      );
     case "Rate":
       return <Rate />;
   }

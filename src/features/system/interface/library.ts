@@ -1,4 +1,5 @@
 import {
+  allFields,
   emptyConfig,
   makeField,
   parseConfig,
@@ -14,7 +15,7 @@ export type LibraryItem = {
 export type Library = { version: 2; items: LibraryItem[] };
 export const emptyLibrary: Library = { version: 2, items: [] };
 export function copyFields(config: DesignerConfig) {
-  return config.fields.map((field) => {
+  return allFields(config).map((field) => {
     const fresh = makeField(field.kind);
     return {
       ...field,

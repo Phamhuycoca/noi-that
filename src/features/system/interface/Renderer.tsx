@@ -47,16 +47,19 @@ function Grid({
 function Cell({
   fullWidth,
   span,
+  minHeight,
   children,
 }: {
   fullWidth: boolean;
   span?: number;
+  minHeight?: number;
   children: ReactNode;
 }) {
   return (
     <div
       style={{
         minWidth: 0,
+        minHeight,
         gridColumn: fullWidth ? "1 / -1" : `span ${span ?? 1}`,
       }}
     >

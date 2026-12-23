@@ -45,6 +45,8 @@ import {
   components,
   controlNames,
   hasOptions,
+  allFields,
+  isBlock,
   fieldSpan,
   makeField,
   parseConfig,
@@ -356,7 +358,9 @@ export default function InterfaceEditor({
   const [modal, setModal] = useState<"preview" | "json">();
   const [msg, context] = message.useMessage();
   const fileInput = useRef<HTMLInputElement>(null);
-  const field = config.fields.find((item) => item.id === selected);
+  const selectedItem = config.fields.find((item) => item.id === selected);
+  const field =
+    selectedItem && !isBlock(selectedItem) ? selectedItem : undefined;
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, {
@@ -401,7 +405,7 @@ export default function InterfaceEditor({
     change({
       ...config,
       fields: config.fields.map((item) =>
-        item.id === selected ? { ...item, ...values } : item,
+        item.id === selected && !isBlock(item) ? { ...item, ...values } : item,
       ),
     });
   }
@@ -634,56 +638,58 @@ export default function InterfaceEditor({
                     <Empty description="Kéo component vào đây để bắt đầu" />
                   </div>
                 )}
-                {config.fields.map((item, index) => (
-                  <FieldCard
-                    key={item.id}
-                    field={item}
-                    columns={config.columns}
-                    resize={(columnSpan) =>
-                      change({
-                        ...config,
-                        fields: config.fields.map((field) =>
-                          field.id === item.id
-                            ? { ...field, columnSpan, fullWidth: false }
-                            : field,
-                        ),
-                      })
-                    }
-                    selected={item.id === selected}
-                    select={() => setSelected(item.id)}
-                    first={index === 0}
-                    last={index === config.fields.length - 1}
-                    move={(offset) => move(item.id, index + offset)}
-                    remove={() => {
-                      change({
-                        ...config,
-                        fields: config.fields.filter((f) => f.id !== item.id),
-                      });
-                      if (selected === item.id) setSelected(undefined);
-                    }}
-                    duplicate={() => {
-                      if (isControl) {
-                        msg.info("Mỗi mẫu component chỉ chứa một control.");
-                        return;
+                {config.fields.map((item, index) =>
+                  isBlock(item) ? null : (
+                    <FieldCard
+                      key={item.id}
+                      field={item}
+                      columns={config.columns}
+                      resize={(columnSpan) =>
+                        change({
+                          ...config,
+                          fields: config.fields.map((field) =>
+                            field.id === item.id
+                              ? { ...field, columnSpan, fullWidth: false }
+                              : field,
+                          ),
+                        })
                       }
-                      if (config.fields.length >= 100) {
-                        msg.warning("Mỗi biểu mẫu tối đa 100 component.");
-                        return;
-                      }
-                      const copy = {
-                        ...item,
-                        ...(({ id, name }) => ({ id, name }))(
-                          makeField(item.kind),
-                        ),
-                        title: `${item.title.slice(0, 110)} (bản sao)`,
-                      };
-                      const fields = [...config.fields];
-                      fields.splice(index + 1, 0, copy);
-                      change({ ...config, fields });
-                      setSelected(copy.id);
-                    }}
-                  />
-                ))}
+                      selected={item.id === selected}
+                      select={() => setSelected(item.id)}
+                      first={index === 0}
+                      last={index === config.fields.length - 1}
+                      move={(offset) => move(item.id, index + offset)}
+                      remove={() => {
+                        change({
+                          ...config,
+                          fields: config.fields.filter((f) => f.id !== item.id),
+                        });
+                        if (selected === item.id) setSelected(undefined);
+                      }}
+                      duplicate={() => {
+                        if (isControl) {
+                          msg.info("Mỗi mẫu component chỉ chứa một control.");
+                          return;
+                        }
+                        if (config.fields.length >= 100) {
+                          msg.warning("Mỗi biểu mẫu tối đa 100 component.");
+                          return;
+                        }
+                        const copy = {
+                          ...item,
+                          ...(({ id, name }) => ({ id, name }))(
+                            makeField(item.kind),
+                          ),
+                          title: `${item.title.slice(0, 110)} (bản sao)`,
+                        };
+                        const fields = [...config.fields];
+                        fields.splice(index + 1, 0, copy);
+                        change({ ...config, fields });
+                        setSelected(copy.id);
+                      }}
+                    />
+                  ),
+                )}
               </Canvas>
             </SortableContext>
           </div>
@@ -790,7 +796,7 @@ export default function InterfaceEditor({
                     if (name === field.name) return;
                     if (
                       !validName(name) ||
-                      config.fields.some(
+                      allFields(config).some(
                         (f) => f.id !== field.id && f.name === name,
                       )
                     ) {

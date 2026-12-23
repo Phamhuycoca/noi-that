@@ -14,7 +14,12 @@ import {
 import { PlusOutlined, SearchOutlined } from "@ant-design/icons";
 import InterfaceEditor from "./Editor";
 import { Renderer } from "./Renderer";
-import { controlNames, parseConfig, type DesignerConfig } from "./model";
+import {
+  allFields,
+  controlNames,
+  parseConfig,
+  type DesignerConfig,
+} from "./model";
 import {
   copyFields,
   emptyLibrary,
@@ -219,7 +224,7 @@ export default function InterfaceDesigner({ user }: { user: string }) {
                   <Tag color={kind === "interface" ? "blue" : "purple"}>
                     {kind === "interface"
                       ? "Giao diện"
-                      : controlNames[entry.config.fields[0]?.kind] ||
+                      : controlNames[allFields(entry.config)[0]?.kind] ||
                         "Control Ant Design"}
                   </Tag>
                   <h3>{entry.config.title}</h3>

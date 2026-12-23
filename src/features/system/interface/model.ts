@@ -42,15 +42,33 @@ export type DesignerField = {
   required: boolean;
   fullWidth: boolean;
   columnSpan?: number;
+  height?: number;
   options: string[];
 };
+export type DesignerBlock = {
+  id: string;
+  kind: "Block";
+  title: string;
+  fullWidth: boolean;
+  columnSpan?: number;
+  fields: DesignerField[];
+};
+export type DesignerItem = DesignerField | DesignerBlock;
 export type DesignerConfig = {
   version: 1;
   title: string;
-  columns: 1 | 2 | 3;
+  columns: 1 | 2 | 3 | 12;
   canvasSize?: { width: number; height: number };
-  fields: DesignerField[];
+  fields: DesignerItem[];
 };
+export const COMPONENT_COLUMNS = 12;
+export const MAX_FIELDS = 100;
+export const MIN_HEIGHT = 32;
+export const MAX_HEIGHT = 800;
+export const isBlock = (item: DesignerItem): item is DesignerBlock =>
+  item.kind === "Block";
+export const allFields = (config: DesignerConfig): DesignerField[] =>
+  config.fields.flatMap((item) => (isBlock(item) ? item.fields : [item]));
 export const emptyConfig: DesignerConfig = {
   version: 1,
   title: "Biểu mẫu mới",
@@ -74,9 +92,27 @@ const reserved = new Set(["__proto__", "prototype", "constructor"]);
 export function validName(name: string) {
   return /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(name) && !reserved.has(name);
 }
-export function fieldSpan(field: DesignerField, columns: number) {
-  return field.fullWidth ? columns : Math.min(field.columnSpan ?? 1, columns);
+export function fieldSpan(
+  item: Pick<DesignerItem, "fullWidth" | "columnSpan">,
+  columns: number,
+) {
+  return item.fullWidth ? columns : Math.min(item.columnSpan ?? 1, columns);
 }
+// These controls keep their own shape; a chosen height only grows their frame.
+const hasFixedShape = (kind: ComponentKind) =>
+  ["Switch", "Checkbox", "Rate"].includes(kind);
+export function controlStyle(field: DesignerField): {
+  width?: string;
+  height?: number;
+} {
+  if (hasFixedShape(field.kind)) return {};
+  return {
+    width: "100%",
+    ...(field.height !== undefined ? { height: field.height } : {}),
+  };
+}
+export const frameHeight = (field: DesignerField) =>
+  hasFixedShape(field.kind) ? field.height : undefined;
 const boundedInteger = (value: unknown, min: number, max: number) =>
   typeof value === "number" &&
   Number.isInteger(value) &&
@@ -94,9 +130,8 @@ export function parseConfig(value: unknown): DesignerConfig {
     config.version !== 1 ||
     typeof config.title !== "string" ||
     config.title.length > 120 ||
-    ![1, 2, 3].includes(config.columns) ||
-    !Array.isArray(config.fields) ||
-    config.fields.length > 100
+    ![1, 2, 3, COMPONENT_COLUMNS].includes(config.columns) ||
+    !Array.isArray(config.fields)
   )
     return fail();
   if (
@@ -108,7 +143,7 @@ export function parseConfig(value: unknown): DesignerConfig {
     return fail();
   const names = new Set<string>(),
     ids = new Set<string>();
-  const fields = config.fields.map((field) => {
+  const parseField = (field: DesignerField): DesignerField => {
     if (
       !field ||
       typeof field !== "object" ||
@@ -126,7 +161,9 @@ export function parseConfig(value: unknown): DesignerConfig {
       typeof field.required !== "boolean" ||
       typeof field.fullWidth !== "boolean" ||
       (field.columnSpan !== undefined &&
-        !boundedInteger(field.columnSpan, 1, 3)) ||
+        !boundedInteger(field.columnSpan, 1, COMPONENT_COLUMNS)) ||
+      (field.height !== undefined &&
+        !boundedInteger(field.height, MIN_HEIGHT, MAX_HEIGHT)) ||
       !Array.isArray(field.options) ||
       field.options.length > 100 ||
       field.options.some(
@@ -147,15 +184,119 @@ export function parseConfig(value: unknown): DesignerConfig {
       ...(field.columnSpan !== undefined
         ? { columnSpan: field.columnSpan }
         : {}),
+      ...(field.height !== undefined ? { height: field.height } : {}),
       options: [...field.options],
     };
-  });
+  };
+  const parseBlock = (block: DesignerBlock): DesignerBlock => {
+    if (
+      typeof block.id !== "string" ||
+      !/^[\w-]{1,80}$/.test(block.id) ||
+      ids.has(block.id) ||
+      typeof block.title !== "string" ||
+      block.title.length > 120 ||
+      typeof block.fullWidth !== "boolean" ||
+      (block.columnSpan !== undefined &&
+        !boundedInteger(block.columnSpan, 1, COMPONENT_COLUMNS)) ||
+      !Array.isArray(block.fields) ||
+      !block.fields.length
+    )
+      return fail();
+    ids.add(block.id);
+    return {
+      id: block.id,
+      kind: "Block",
+      title: block.title,
+      fullWidth: block.fullWidth,
+      ...(block.columnSpan !== undefined
+        ? { columnSpan: block.columnSpan }
+        : {}),
+      // parseField only knows real controls, so a nested block is rejected.
+      fields: block.fields.map(parseField),
+    };
+  };
+  const fields = config.fields.map((item) =>
+    item && isBlock(item) ? parseBlock(item) : parseField(item),
+  );
+  // Every widget, inside a block or not, has registered its unique name.
+  if (names.size > MAX_FIELDS) return fail();
   return {
     version: 1,
     title: config.title,
     columns: config.columns,
     fields,
     ...(config.canvasSize ? { canvasSize: { ...config.canvasSize } } : {}),
+  };
+}
+function fieldSchema(field: DesignerField, columns: number): ISchema {
+  return {
+    type: "void",
+    "x-component": "Cell",
+    "x-component-props": {
+      fullWidth: field.fullWidth,
+      span: fieldSpan(field, columns),
+      minHeight: frameHeight(field),
+    },
+    properties: {
+      [field.name]: {
+        type: ["NumberPicker", "Slider", "Rate"].includes(field.kind)
+          ? "number"
+          : ["Switch", "Checkbox"].includes(field.kind)
+            ? "boolean"
+            : field.kind === "CheckboxGroup"
+              ? "array"
+              : "string",
+        title: field.title,
+        // User-authored labels and choices are text, never Formily expressions.
+        "x-compile-omitted": ["title", "enum", "x-component-props"],
+        required: field.required,
+        "x-decorator": "FormItem",
+        "x-component":
+          field.kind === "TextArea"
+            ? "Input.TextArea"
+            : field.kind === "Password"
+              ? "Password"
+              : field.kind === "Radio"
+                ? "Radio.Group"
+                : field.kind === "CheckboxGroup"
+                  ? "Checkbox.Group"
+                  : field.kind,
+        "x-component-props": {
+          placeholder: field.placeholder,
+          style: controlStyle(field),
+        },
+        ...(hasOptions(field.kind)
+          ? {
+              enum: field.options
+                .filter(Boolean)
+                .map((option) => ({ label: option, value: option })),
+            }
+          : {}),
+      },
+    },
+  };
+}
+function blockSchema(block: DesignerBlock, columns: number): ISchema {
+  return {
+    type: "void",
+    "x-component": "Cell",
+    "x-component-props": {
+      fullWidth: block.fullWidth,
+      span: fieldSpan(block, columns),
+    },
+    properties: {
+      grid: {
+        type: "void",
+        "x-component": "Grid",
+        "x-component-props": { columns: COMPONENT_COLUMNS },
+        properties: Object.fromEntries(
+          block.fields.map((field) => [
+            field.id,
+            fieldSchema(field, COMPONENT_COLUMNS),
+          ]),
+        ),
+      },
+    },
   };
 }
 export function toSchema(config: DesignerConfig): ISchema {
@@ -167,57 +308,11 @@ export function toSchema(config: DesignerConfig): ISchema {
         "x-component": "Grid",
         "x-component-props": { columns: config.columns, ...config.canvasSize },
         properties: Object.fromEntries(
-          config.fields.map((field) => [
-            field.id,
-            {
-              type: "void",
-              "x-component": "Cell",
-              "x-component-props": {
-                fullWidth: field.fullWidth,
-                span: fieldSpan(field, config.columns),
-              },
-              properties: {
-                [field.name]: {
-                  type: ["NumberPicker", "Slider", "Rate"].includes(field.kind)
-                    ? "number"
-                    : ["Switch", "Checkbox"].includes(field.kind)
-                      ? "boolean"
-                      : field.kind === "CheckboxGroup"
-                        ? "array"
-                        : "string",
-                  title: field.title,
-                  // User-authored labels and choices are text, never Formily expressions.
-                  "x-compile-omitted": ["title", "enum", "x-component-props"],
-                  required: field.required,
-                  "x-decorator": "FormItem",
-                  "x-component":
-                    field.kind === "TextArea"
-                      ? "Input.TextArea"
-                      : field.kind === "Password"
-                        ? "Password"
-                        : field.kind === "Radio"
-                          ? "Radio.Group"
-                          : field.kind === "CheckboxGroup"
-                            ? "Checkbox.Group"
-                            : field.kind,
-                  "x-component-props": {
-                    placeholder: field.placeholder,
-                    style: {
-                      width: ["Switch", "Checkbox", "Rate"].includes(field.kind)
-                        ? undefined
-                        : "100%",
-                    },
-                  },
-                  ...(hasOptions(field.kind)
-                    ? {
-                        enum: field.options
-                          .filter(Boolean)
-                          .map((option) => ({ label: option, value: option })),
-                      }
-                    : {}),
-                },
-              },
-            },
+          config.fields.map((item) => [
+            item.id,
+            isBlock(item)
+              ? blockSchema(item, config.columns)
+              : fieldSchema(item, config.columns),
           ]),
         ),
       },
