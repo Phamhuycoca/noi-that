@@ -449,7 +449,7 @@ export default function InterfaceEditor({
       <p className="interface-help">
         {item.kind === "component"
           ? "Kéo các widget Ant Design vào component hoặc bấm + để thêm. Kéo góc widget để đổi chiều rộng và chiều cao, rồi lưu để dùng lại."
-          : "Kéo các control Ant Design vào giao diện hoặc bấm + để thêm. Chọn control để chỉnh thuộc tính."}{" "}
+          : "Kéo widget Ant Design hoặc component đã lưu vào giao diện, hoặc bấm + để thêm. Chọn widget hoặc khối để chỉnh thuộc tính."}{" "}
         Bản lưu chỉ có trên trình duyệt này.
       </p>
       <DndContext
@@ -501,7 +501,11 @@ export default function InterfaceEditor({
             <div className="interface-canvas-heading">
               <h3>{config.title || "Biểu mẫu mới"}</h3>
               <Popconfirm
-                title="Xóa tất cả component?"
+                title={
+                  isComponent
+                    ? "Xóa tất cả widget?"
+                    : "Xóa tất cả widget và khối?"
+                }
                 onConfirm={() => {
                   change({ ...config, fields: [] });
                   setSelected(undefined);
@@ -523,7 +527,13 @@ export default function InterfaceEditor({
               >
                 {!config.fields.length && (
                   <div className="interface-empty">
-                    <Empty description="Kéo component vào đây để bắt đầu" />
+                    <Empty
+                      description={
+                        isComponent
+                          ? "Kéo widget vào đây để bắt đầu"
+                          : "Kéo widget hoặc component vào đây để bắt đầu"
+                      }
+                    />
                   </div>
                 )}
                 {config.fields.map((item, index) => {
@@ -635,7 +645,9 @@ export default function InterfaceEditor({
             {block ? (
               <>
                 <Tag color="purple">{block.fields.length} widget</Tag>
-                <label htmlFor="interface-block-title">Tên khối</label>
+                <label htmlFor="interface-block-title">
+                  Tên khối (hiện trên biểu mẫu)
+                </label>
                 <Input
                   id="interface-block-title"
                   value={block.title}
@@ -793,7 +805,8 @@ export default function InterfaceEditor({
               </>
             ) : (
               <p className="interface-help">
-                Chọn một component trong vùng thiết kế để chỉnh sửa.
+                {isComponent ? "Chọn một widget" : "Chọn một widget hoặc khối"}{" "}
+                trong vùng thiết kế để chỉnh sửa.
               </p>
             )}
           </aside>
@@ -860,7 +873,7 @@ export default function InterfaceEditor({
           }
         />
         <p>
-          Lưu cấu hình control này để kéo thả vào các giao diện khác. Mỗi lần
+          Lưu cấu hình widget này để kéo thả vào các giao diện khác. Mỗi lần
           thêm tạo một bản sao độc lập.
         </p>
       </Modal>

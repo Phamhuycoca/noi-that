@@ -453,3 +453,53 @@ it("imports an interface file into a component as loose widgets", async () => {
     "Rate",
   ]);
 });
+
+it("shows a block name on the form as literal text", () => {
+  const block = toBlock(customerComponent());
+  const view = render(
+    <Renderer
+      config={{
+        ...emptyConfig,
+        fields: [{ ...block, title: "{{1 + 1}} Khách" }],
+      }}
+    />,
+  );
+  expect(screen.getByRole("heading", { name: "{{1 + 1}} Khách" })).toBeTruthy();
+  view.unmount();
+  render(
+    <Renderer
+      config={{ ...emptyConfig, fields: [{ ...block, title: " " }] }}
+    />,
+  );
+  expect(screen.queryByRole("heading")).toBeNull();
+});
+
+it("previews an old one-widget component at the width it opens with", async () => {
+  localStorage.setItem(
+    "orbit:interfaces:v2:old-preview",
+    JSON.stringify({
+      version: 2,
+      items: [
+        newItem("component", {
+          ...emptyConfig,
+          title: "Cũ",
+          fields: [makeField("Input")],
+        }),
+      ],
+    }),
+  );
+  render(<InterfaceDesigner user="old-preview" />);
+  fireEvent.click(screen.getByRole("tab", { name: /^Component của tôi/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Xem trước" }));
+  const dialog = await screen.findByRole("dialog");
+  const cell = dialog.querySelector<HTMLElement>(".interface-form-cell")!;
+  expect(cell.style.gridColumn).toBe("1 / -1");
+});
+
+it("calls the parts of a component widgets", async () => {
+  openNewComponent("wording");
+  expect(screen.getByText("Kéo widget vào đây để bắt đầu")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Thêm Ô nhập văn bản" }));
+  fireEvent.click(screen.getByRole("button", { name: "Xóa tất cả" }));
+  await screen.findByText("Xóa tất cả widget?");
+});

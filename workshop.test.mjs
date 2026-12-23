@@ -372,6 +372,12 @@ try {
     .click();
   await page.getByLabel("Chiều cao widget (px)", { exact: true }).fill("100");
   await page
+    .getByRole("button", { name: "Thêm Văn bản nhiều dòng", exact: true })
+    .click();
+  const areaHeight = await page
+    .locator(".interface-field textarea")
+    .evaluate((element) => element.offsetHeight);
+  await page
     .getByRole("button", { name: "Lưu component", exact: true })
     .click();
   await page.reload();
@@ -396,6 +402,11 @@ try {
     .filter({ has: page.getByRole("switch") })
     .evaluate(size);
   assert.ok(Math.abs(frameHeight - 100) <= 2, `switch frame ${frameHeight}`);
+  const [, previewArea] = await dialog.locator("textarea").evaluate(size);
+  assert.ok(
+    Math.abs(previewArea - areaHeight) <= 2,
+    `text area ${previewArea}, designer ${areaHeight}`,
+  );
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: /^Giao diện/ }).click();
   await page

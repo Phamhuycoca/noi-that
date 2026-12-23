@@ -50,8 +50,10 @@ function Cell({
   fullWidth,
   span,
   minHeight,
+  title,
   children,
 }: {
+  title?: string;
   fullWidth: boolean;
   span?: number;
   minHeight?: number;
@@ -69,6 +71,7 @@ function Cell({
         } as CSSProperties
       }
     >
+      {title && <h3 className="interface-block-heading">{title}</h3>}
       {children}
     </div>
   );

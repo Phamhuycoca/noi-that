@@ -120,6 +120,9 @@ export function controlStyle(field: DesignerField): {
       : {}),
   };
 }
+// Until a height is chosen, text areas show three lines everywhere.
+export const textRows = (field: DesignerField) =>
+  field.kind === "TextArea" && field.height === undefined ? 3 : undefined;
 export const frameHeight = (field: DesignerField) =>
   stretches(field.kind) ? undefined : field.height;
 const boundedInteger = (value: unknown, min: number, max: number) =>
@@ -273,6 +276,7 @@ function fieldSchema(field: DesignerField, columns: number): ISchema {
         "x-component-props": {
           placeholder: field.placeholder,
           style: controlStyle(field),
+          ...(textRows(field) ? { rows: textRows(field) } : {}),
         },
         ...(hasOptions(field.kind)
           ? {
@@ -289,7 +293,10 @@ function blockSchema(block: DesignerBlock, columns: number): ISchema {
   return {
     type: "void",
     "x-component": "Cell",
+    // The block name is user text, never a Formily expression.
+    "x-compile-omitted": ["x-component-props"],
     "x-component-props": {
+      title: block.title.trim(),
       fullWidth: block.fullWidth,
       span: fieldSpan(block, columns),
     },

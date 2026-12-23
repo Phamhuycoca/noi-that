@@ -146,4 +146,14 @@ describe("component blocks and widget sizes", () => {
     expect(controlStyle(inner)).toEqual({ width: "100%", height: 48 });
     expect(frameHeight(inner)).toBeUndefined();
   });
+  it("gives an automatic text area the same three rows as the designer", () => {
+    const area = { ...makeField("TextArea"), name: "notes" };
+    const props = (field: typeof area) =>
+      JSON.parse(JSON.stringify(toSchema({ ...emptyConfig, fields: [field] })))
+        .properties.layout.properties[field.id].properties.notes[
+        "x-component-props"
+      ];
+    expect(props(area).rows).toBe(3);
+    expect(props({ ...area, height: 90 }).rows).toBeUndefined();
+  });
 });

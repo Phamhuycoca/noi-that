@@ -287,7 +287,16 @@ export default function InterfaceDesigner({ user }: { user: string }) {
         width={900}
         destroyOnHidden
       >
-        {preview && <Renderer key={preview.id} config={preview.config} />}
+        {preview && (
+          <Renderer
+            key={preview.id}
+            config={
+              preview.kind === "component"
+                ? toComponentConfig(preview.config)
+                : preview.config
+            }
+          />
+        )}
       </Modal>
     </div>
   );

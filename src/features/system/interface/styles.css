@@ -217,6 +217,11 @@
   row-gap: 12px;
   pointer-events: none;
 }
+.interface-block-heading {
+  margin: 0 0 12px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
 .interface-block-label {
   margin-bottom: 6px;
   font-size: 13px;
