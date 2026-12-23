@@ -95,6 +95,11 @@ Bảng bên trái chia thành hai nhóm **Nội dung** và **Nhập liệu**. Wi
 - Bản sao lưu đã gồm cả hai vì sao chép toàn bộ tệp. `restore.mjs` phải phục hồi thêm hai bảng này, và vẫn nhận bản sao cũ chưa có chúng (khi đó hai bảng thành trống, thông báo điều này trước khi xác nhận).
 - Lưu ý đã biết: đổi máy hoặc xóa dữ liệu trình duyệt làm mất bản nháp, nhưng trang đã đăng vẫn chạy.
 
+## Bổ sung sau khi reviewer đọc (quyết định của người thiết kế)
+- **Địa chỉ link.** Orbit mặc định chỉ nghe trên `localhost`; thay đổi này không tự mở app ra mạng. Link dùng địa chỉ đang mở trên trình duyệt; nếu là `localhost`/`127.0.0.1` thì cảnh báo "Link này chỉ mở được trên máy này". README hướng dẫn mở trong mạng xưởng bằng `npm run build` rồi `npm run preview -- --host`, kèm lưu ý trang đăng nhập nội bộ cũng mở ra mạng đó. Không dùng `npm run dev` cho khách.
+- **Nội dung trong khối.** Trong giao diện, chọn khối thì bảng thuộc tính cho chọn từng widget nội dung bên trong và sửa **nội dung** của nó. Kích thước, thứ tự và widget nhập liệu trong khối vẫn chỉ sửa ở component. Nhờ vậy một component thẻ dùng lại được cho nhiều sản phẩm.
+- **Chủ trang.** Lưu theo mã tài khoản (`admin` là trường hợp riêng), nên đổi tên đăng nhập không mất trang. Khóa hoặc xóa tài khoản không tự gỡ trang; `admin` ngừng đăng được mọi trang.
+
 ## Kiểm thử cần có
 - Cấu hình: từng widget đi trọn vòng xuất–nhập, giới hạn, link nguy hiểm, bản cũ.
 - Máy chủ: phân quyền, ảnh giả dạng, quá cỡ, API công khai không lộ dữ liệu, ngừng đăng có hiệu lực ngay.

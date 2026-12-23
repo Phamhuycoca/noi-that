@@ -68,6 +68,7 @@ isContent(field): field is ContentField;  fieldLabel(field): string
 
 **Interfaces:** `ContentView({ field })`; `ContentSettings({ field, change })` với `change(content)`; `Renderer({ config, readOnly?: boolean })`; `uploadImage(file: File): Promise<string>` trong `api.ts`; ảnh lấy từ `/api/public/image/<mã>`.
 - [ ] Test: mỗi loại hiện nội dung; `{{1+1}}` và `<b>` là chữ thuần; ảnh lỗi hiện khung có mô tả; chỉnh nội dung rồi lưu; link sai báo ngay và không ghi vào cấu hình; `readOnly` không có nút "Kiểm tra biểu mẫu"; bảng trái có hai nhóm Nội dung và Nhập liệu.
+- [ ] Test: chọn khối trong giao diện, sửa nội dung một widget bên trong; khối còn lại từ cùng component không đổi; Hoàn tác khôi phục.
 - [ ] Cài đặt. Commit `feat: design and show content widgets`.
 
 ### Task 3: API trang và ảnh
@@ -77,7 +78,7 @@ isContent(field): field is ContentField;  fieldLabel(field): string
 **Interfaces (Produces):**
 ```ts
 createPages(db: DatabaseSync): {
-  publish(user, itemId, config): PublishedPage   unpublish(user, id): boolean
+  publish(owner, itemId, config)   // owner: mã tài khoản hoặc "admin": PublishedPage   unpublish(user, id): boolean
   list(user): PublishedPage[]                    publicPage(id): { title; config } | undefined
   addImage(user, bytes: Buffer): string          image(id): { type; content } | undefined
 }
@@ -92,7 +93,7 @@ type PublishedPage = { id; itemId; owner; title; config; updatedAt }
 
 **Files:** Create `PublishControls.tsx`, `PublishedPages.tsx`; Modify `api.ts`, `index.tsx`, `Editor.tsx`; Test `publish.test.tsx`
 
-- [ ] Test (giả `fetch`): khóa nút khi chưa lưu; cảnh báo widget nhập liệu; nhãn "Đang đăng"/"Có thay đổi chưa đăng"; ngừng đăng có xác nhận; xóa giao diện đang đăng thì ngừng đăng trước, lỗi thì không xóa; tab Trang đã đăng hiện cả trang không còn nháp.
+- [ ] Test (giả `fetch`): khóa nút khi chưa lưu; cảnh báo widget nhập liệu; nhãn "Đang đăng"/"Có thay đổi chưa đăng"; ngừng đăng có xác nhận; xóa giao diện đang đăng thì ngừng đăng trước, lỗi thì không xóa; tab Trang đã đăng hiện cả trang không còn nháp; cảnh báo khi link là localhost.
 - [ ] Cài đặt. Commit `feat: publish interfaces from the designer`.
 
 ### Task 5: Trang khách, kiểm thử trình duyệt, tài liệu
