@@ -1,0 +1,8 @@
+Tool: built-in image_gen (generation followed by refinement).
+Final asset: noi-that-home-logo.png
+
+Generation prompt:
+Use case: logo-brand. Create one polished, original minimalist logo for a Vietnamese interior furniture brand named Nội Thất Home. A refined architectural monogram that subtly combines a house roof, the letter H and the silhouette of a modern chair, simple balanced geometric linework, elegant flat vector-like shapes, legible at small sizes. Centered symbol above the word HOME in beautifully spaced uppercase typography, with the smaller descriptor NỘI THẤT underneath. Exact text only: "HOME" and "NỘI THẤT", correct Vietnamese diacritics. Timeless premium furniture brand feeling, strong visual hierarchy and generous clear space. Standalone brand logo on a genuinely transparent background. No photograph, no mockup, no 3D, no gradients, no shadows, no slogan, no watermarks. Deliver a single finished logo, not a grid of variations.
+
+Final refinement prompt:
+Refine this Nội Thất Home logo for crisp readable professional use. Keep the centered house-and-H symbol, HOME wordmark and exact Vietnamese descriptor NỘI THẤT. Make every logo shape and letter completely opaque, solid dark charcoal ink with sharply defined flat edges on a pure solid WHITE background. Remove ALL glow, haze, vignette, shadows, gradients, translucent effects and brown background. Strong high contrast, clean flat vector-like artwork, carefully drawn attractive architectural H monogram, clean precise typography and generous margins. One finished logo only. The white background must be fully opaque.
