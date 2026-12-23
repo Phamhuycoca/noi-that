@@ -13,12 +13,12 @@ const page = (title = "Tủ bếp"): DesignerConfig => ({
   title,
   fields: [makeContent("Heading")],
 });
-const png = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
-const jpeg = Buffer.from("ffd8ffe000104a464946", "hex");
+// Shortest complete files: a signature and an end marker.
+const png = Buffer.from("89504e470d0a1a0a0000000049454e44ae426082", "hex");
+const jpeg = Buffer.from("ffd8ffe000074a46494600ffd9", "hex");
 const webp = Buffer.concat([
-  Buffer.from("RIFF"),
+  Buffer.from("RIFF\x0c\0\0\0WEBPVP8 "),
   Buffer.alloc(4),
-  Buffer.from("WEBPVP8 "),
 ]);
 let db: DatabaseSync;
 let pages: ReturnType<typeof createPages>;
@@ -147,4 +147,19 @@ describe("page images", () => {
     for (let i = 0; i < 500; i++) pages.addImage("ACC-1", png);
     expect(() => pages.addImage("ACC-1", png)).toThrow(/500/);
   });
+});
+
+it("stores pictures without the location a phone adds", () => {
+  const pages = createPages(new DatabaseSync(":memory:"));
+  const note = Buffer.from("ffe1000c", "hex");
+  const photo = Buffer.concat([
+    Buffer.from("ffd8", "hex"),
+    note,
+    Buffer.from("GPS-SECRET"),
+    Buffer.from("ffd9", "hex"),
+  ]);
+  const id = pages.addImage("ACC-1", photo);
+  expect(Buffer.from(pages.image(id)!.content).toString("hex")).toBe(
+    "ffd8ffd9",
+  );
 });

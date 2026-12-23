@@ -199,9 +199,8 @@ export default function InterfaceDesigner({ user }: { user: string }) {
                     item={library.items.find(
                       (entry) => entry.id === editing.id,
                     )}
-                    page={livePage(editing.id)}
+                    state={pageState}
                     dirty={dirty}
-                    reload={pageState.reload}
                   />
                 )
               : undefined
@@ -341,11 +340,7 @@ export default function InterfaceDesigner({ user }: { user: string }) {
                         </Popconfirm>
                       </Space>
                       {entry.kind === "interface" && (
-                        <PublishControls
-                          item={entry}
-                          page={livePage(entry.id)}
-                          reload={pageState.reload}
-                        />
+                        <PublishControls item={entry} state={pageState} />
                       )}
                     </article>
                   ))}

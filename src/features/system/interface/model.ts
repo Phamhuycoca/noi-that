@@ -1,6 +1,7 @@
 import type { ISchema } from "@formily/react";
 import {
   contentImages,
+  missingContent,
   contentKinds,
   contentLabel,
   defaultContent,
@@ -112,6 +113,15 @@ export const imageIds = (config: DesignerConfig) => [
     ),
   ),
 ];
+export const MAX_PAGE_BYTES = 200_000;
+export const configBytes = (config: DesignerConfig) =>
+  new TextEncoder().encode(JSON.stringify(config)).length;
+// What a customer would notice as missing.
+export const unfinished = (config: DesignerConfig) =>
+  allFields(config).flatMap((field) => {
+    const missing = isContent(field) && missingContent(field);
+    return missing ? [`${fieldLabel(field)}: ${missing}`] : [];
+  });
 export const emptyConfig: DesignerConfig = {
   version: 1,
   title: "Biểu mẫu mới",
@@ -184,13 +194,11 @@ export function controlStyle(field: InputField): {
 // Until a height is chosen, text areas show three lines everywhere.
 export const textRows = (field: InputField) =>
   field.kind === "TextArea" && field.height === undefined ? 3 : undefined;
+export const sizesPicture = (kind: string) =>
+  ["Picture", "Gallery", "Product"].includes(kind);
 // Pictures size themselves; other content grows its frame and is never cut off.
 export const frameHeight = (field: DesignerField) =>
-  (
-    isContent(field)
-      ? ["Picture", "Gallery", "Product"].includes(field.kind)
-      : stretches(field.kind)
-  )
+  (isContent(field) ? sizesPicture(field.kind) : stretches(field.kind))
     ? undefined
     : field.height;
 const boundedInteger = (value: unknown, min: number, max: number) =>

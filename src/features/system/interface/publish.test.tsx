@@ -13,6 +13,7 @@ import {
   emptyConfig,
   makeContent,
   makeField,
+  type ContentField,
   type DesignerConfig,
 } from "./model";
 import { newItem } from "./library";
@@ -215,4 +216,46 @@ it("does not quietly replace a link that was taken down elsewhere", async () => 
   expect(calls).not.toContain("publish");
   // The spinner is still part of the name while it fades out.
   expect(await screen.findByRole("button", { name: /Xuất bản$/ })).toBeTruthy();
+});
+
+it("lists unfinished widgets before publishing", async () => {
+  open(
+    "unfinished",
+    page([
+      makeContent("LinkButton"),
+      makeContent("Product"),
+      makeContent("Heading"),
+    ]),
+  );
+  fireEvent.click(await button("Xuất bản"));
+  await screen.findByText(/Liên hệ tư vấn: chưa có link/);
+  expect(screen.getByText(/Tên sản phẩm: chưa có ảnh/)).toBeTruthy();
+  expect(screen.queryByText(/ô nhập liệu cũng không gửi/)).toBeNull();
+  expect(calls).not.toContain("publish");
+  fireEvent.click(await button("Vẫn đăng"));
+  await waitFor(() => expect(calls).toContain("publish"));
+});
+
+it("offers no publishing while the published state is unknown", async () => {
+  failing = ["list"];
+  const config = page();
+  open("unknown-state", config, config);
+  await screen.findByText(/Chưa kiểm tra được trang đang đăng/);
+  expect(screen.queryByRole("button", { name: "Xuất bản" })).toBeNull();
+  failing = [];
+  fireEvent.click(await button("Thử lại"));
+  await screen.findByText("Đang đăng");
+});
+
+it("says how much a page is over the size limit", async () => {
+  const long = makeContent("Paragraph") as ContentField;
+  const fields = Array.from({ length: 30 }, (_, index) => ({
+    ...long,
+    id: `long-${index}`,
+    content: { text: "ở".repeat(5000), align: "left" },
+  })) as ContentField[];
+  open("heavy", page(fields));
+  fireEvent.click(await button("Xuất bản"));
+  await screen.findByText(/Trang nặng 4\d\d KB, tối đa 200 KB/);
+  expect(calls).not.toContain("publish");
 });

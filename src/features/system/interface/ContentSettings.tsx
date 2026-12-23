@@ -152,6 +152,9 @@ function ColumnsRow({
         rows={2}
         label="Tên cột (cách nhau bằng dấu |)"
         value={content.columns.join(" | ")}
+        dropped={(value) =>
+          over(cells(value.replaceAll("\n", " ")).length, limits.columns, "cột")
+        }
         onChange={(value) => {
           before.current ??= content.rows;
           const columns = cells(value.replaceAll("\n", " ")).slice(
@@ -173,14 +176,18 @@ function LinesRow({
   value,
   onChange,
   rows = 4,
+  dropped,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   rows?: number;
+  // Says what of the typed text does not fit, or nothing.
+  dropped?: (value: string) => string;
 }) {
   const id = useId();
   const [draft, setDraft] = useState<string>();
+  const [notice, setNotice] = useState("");
   return (
     <>
       <label htmlFor={id}>{label}</label>
@@ -191,9 +198,15 @@ function LinesRow({
         onBlur={() => setDraft(undefined)}
         onChange={(event) => {
           setDraft(event.target.value);
+          setNotice(dropped?.(event.target.value) ?? "");
           onChange(event.target.value);
         }}
       />
+      {notice && (
+        <p className="interface-notice" role="status">
+          {notice}
+        </p>
+      )}
     </>
   );
 }
@@ -202,11 +215,13 @@ function ImageRow({
   suffix = "",
   onImage,
   onAlt,
+  onBusy,
 }: {
   shot: Shot;
   suffix?: string;
   onImage: (image: string) => void;
   onAlt: (alt: string) => void;
+  onBusy?: (busy: boolean) => void;
 }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -215,6 +230,7 @@ function ImageRow({
   async function choose(file?: File) {
     if (!file) return;
     setBusy(true);
+    onBusy?.(true);
     setError(undefined);
     try {
       onImage(await uploadImage(file));
@@ -222,6 +238,7 @@ function ImageRow({
       setError(problem instanceof Error ? problem.message : imageRules);
     } finally {
       setBusy(false);
+      onBusy?.(false);
     }
   }
   return (
@@ -278,8 +295,13 @@ function ListRows<T extends object>({
     item: T,
     set: (values: Partial<T>) => void,
     index: number,
+    hold: (busy: boolean) => void,
   ) => ReactNode;
 }) {
+  // An upload finishes into its position, so positions must not shift meanwhile.
+  const [uploads, setUploads] = useState(0);
+  const hold = (busy: boolean) =>
+    setUploads((count) => count + (busy ? 1 : -1));
   return (
     <>
       {items.map((item, index) => (
@@ -293,10 +315,12 @@ function ListRows<T extends object>({
                 ),
               ),
             index,
+            hold,
           )}
           <Button
             size="small"
             danger
+            disabled={uploads > 0}
             aria-label={`Xóa ${noun} ${index + 1}`}
             onClick={() =>
               write((current) => current.filter((_, at) => at !== index))
@@ -315,6 +339,12 @@ function ListRows<T extends object>({
     </>
   );
 }
+const over = (count: number, max: number, noun: string) =>
+  count > max
+    ? `Chỉ giữ ${max} ${noun} đầu, đã bỏ ${count - max} ${noun}. `
+    : "";
+const filled = (value: string) =>
+  value.split("\n").filter((line) => line.trim());
 const cells = (line: string) =>
   line.split(/[|\t]/).map((cell) => cell.trim().slice(0, SHORT_TEXT));
 const fitRow = (row: string[], columns: number) =>
@@ -390,6 +420,7 @@ const editors: Editors = {
       <LinesRow
         label="Nhãn (mỗi dòng một nhãn)"
         value={content.items.join("\n")}
+        dropped={(value) => over(filled(value).length, limits.tags, "nhãn")}
         onChange={(value) =>
           set({
             items: value
@@ -442,12 +473,13 @@ const editors: Editors = {
         write={(edit) =>
           update((current) => ({ ...current, images: edit(current.images) }))
         }
-        render={(shot, change, index) => (
+        render={(shot, change, index, hold) => (
           <ImageRow
             shot={shot}
             suffix={` ${index + 1}`}
             onImage={(image) => change({ image })}
             onAlt={(alt) => change({ alt })}
+            onBusy={hold}
           />
         )}
       />
@@ -493,12 +525,18 @@ const editors: Editors = {
         rows={6}
         label="Các hàng (mỗi dòng một hàng)"
         value={content.rows.map((row) => row.join(" | ")).join("\n")}
+        dropped={(value) =>
+          over(filled(value).length, limits.rows, "hàng") +
+          (filled(value).some(
+            (line) => cells(line).length > content.columns.length,
+          )
+            ? `Có hàng có nhiều ô hơn số cột (${content.columns.length}), phần dư bị bỏ. Thêm tên cột trước.`
+            : "")
+        }
         onChange={(value) =>
           update((current) => ({
             ...current,
-            rows: value
-              .split("\n")
-              .filter((line) => line.trim())
+            rows: filled(value)
               .slice(0, limits.rows)
               .map((line) => fitRow(cells(line), current.columns.length)),
           }))

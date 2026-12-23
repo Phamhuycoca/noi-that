@@ -10,8 +10,10 @@ import {
   MAX_HEIGHT,
   MIN_HEIGHT,
   minSpan,
+  sizesPicture,
   type DesignerField,
 } from "./model";
+import { IMAGE_HEIGHT } from "./ContentView";
 import { ControlPreview } from "./ControlPreview";
 import { ResizeHandle, type Size } from "./ResizeHandle";
 import { CardBar, type CardActions } from "./CardBar";
@@ -113,7 +115,11 @@ export function FieldCard({
           width: fieldSpan(field, columns),
           height: Math.max(
             MIN_HEIGHT,
-            field.height ?? controlRef.current?.offsetHeight ?? 0,
+            field.height ??
+              // Here the height is that of the picture, not of the whole card.
+              (sizesPicture(field.kind)
+                ? IMAGE_HEIGHT
+                : (controlRef.current?.offsetHeight ?? 0)),
           ),
         })}
         bounds={() => ({

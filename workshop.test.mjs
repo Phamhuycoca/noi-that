@@ -170,6 +170,14 @@ try {
     }
   }
   assert.equal(paths.size, 63);
+  assert.equal(
+    await page
+      .locator(".ant-menu-submenu-arrow")
+      .first()
+      .evaluate((arrow) => getComputedStyle(arrow).borderTopWidth),
+    "0px",
+    "the logo style must not reach the menu arrows",
+  );
   console.log(visited, "menu screens OK");
   await page.setViewportSize({ width: 1600, height: 950 });
   await page.goto(origin + "/admin/system/interface-designer");

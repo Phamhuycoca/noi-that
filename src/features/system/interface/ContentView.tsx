@@ -13,6 +13,7 @@ import {
   Tag,
   Typography,
 } from "antd";
+import { CaretRightOutlined, PauseOutlined } from "@ant-design/icons";
 import type { ContentKind, ContentMap, Shot } from "./content";
 import { imageUrl } from "./api";
 
@@ -42,6 +43,37 @@ function ImageBox({
       style={{ height, objectFit: fit }}
       onError={() => setFailed(true)}
     />
+  );
+}
+function Gallery({
+  images,
+  autoplay,
+  height,
+  still = false,
+}: ContentMap["Gallery"] & { height: number; still?: boolean }) {
+  const [playing, setPlaying] = useState(
+    () =>
+      autoplay &&
+      !still &&
+      !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
+  );
+  return (
+    <div className="content-gallery-frame">
+      <Carousel className="content-gallery" arrows autoplay={playing}>
+        {images.map((shot, index) => (
+          <ImageBox key={index + shot.image} shot={shot} height={height} />
+        ))}
+      </Carousel>
+      {autoplay && !still && images.length > 1 && (
+        <Button
+          className="content-gallery-toggle"
+          size="small"
+          aria-label={playing ? "Dừng chạy ảnh" : "Chạy ảnh"}
+          icon={playing ? <PauseOutlined /> : <CaretRightOutlined />}
+          onClick={() => setPlaying(!playing)}
+        />
+      )}
+    </div>
   );
 }
 // Phone and mail links stay in the page; web links open a separate tab.
@@ -117,15 +149,12 @@ export function ContentView(props: ViewProps) {
       );
     case "Gallery":
       return props.content.images.length ? (
-        <Carousel
-          className="content-gallery"
-          arrows
-          autoplay={props.content.autoplay && !props.still}
-        >
-          {props.content.images.map((shot, index) => (
-            <ImageBox key={index + shot.image} shot={shot} height={height} />
-          ))}
-        </Carousel>
+        <Gallery
+          key={String(props.content.autoplay)}
+          {...props.content}
+          height={height}
+          still={props.still}
+        />
       ) : (
         <ImageBox shot={{ image: "", alt: "" }} height={height} />
       );

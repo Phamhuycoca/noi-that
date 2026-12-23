@@ -261,3 +261,20 @@ export function contentImages(content: object): string[] {
     .map((item) => (item as Partial<Shot>).image ?? "")
     .filter(Boolean);
 }
+
+export function missingContent({
+  kind,
+  content,
+}: {
+  [K in ContentKind]: { kind: K; content: ContentMap[K] };
+}[ContentKind]) {
+  if (kind === "LinkButton")
+    return content.link ? "" : "chưa có link, bấm vào không có tác dụng";
+  if (kind === "Picture" || kind === "Product")
+    return content.image ? "" : "chưa có ảnh, khách thấy khung xám";
+  if (kind === "Gallery")
+    return content.images.length && content.images.every((shot) => shot.image)
+      ? ""
+      : "còn ảnh trống, khách thấy khung xám";
+  return "";
+}

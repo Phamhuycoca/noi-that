@@ -2,9 +2,16 @@ import { useState } from "react";
 import { Button, Modal, Popconfirm, Space, Tag, message } from "antd";
 import { post } from "./api";
 import type { LibraryItem } from "./library";
-import { allFields, isContent, parseConfig } from "./model";
+import {
+  allFields,
+  configBytes,
+  isContent,
+  MAX_PAGE_BYTES,
+  parseConfig,
+  unfinished,
+} from "./model";
 import { PageLink } from "./PageLink";
-import type { PublishedPage } from "./usePages";
+import type { PublishedPage, usePages } from "./usePages";
 
 export function StopPublishing({
   page,
@@ -39,15 +46,14 @@ export function StopPublishing({
 // Always publishes the saved version, never what is still being edited.
 export function PublishControls({
   item,
-  page,
+  state: { pages: known, failed, reload },
   dirty = false,
-  reload,
 }: {
   item?: LibraryItem;
-  page?: PublishedPage;
+  state: ReturnType<typeof usePages>;
   dirty?: boolean;
-  reload: () => Promise<PublishedPage[] | undefined>;
 }) {
+  const page = known?.find((live) => live.mine && live.itemId === item?.id);
   const [link, setLink] = useState<string>();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -88,11 +94,28 @@ export function PublishControls({
       setBusy(false);
     }
   }
+  const hasInputs =
+    !!item && allFields(item.config).some((field) => !isContent(field));
+  const gaps = item ? unfinished(item.config) : [];
   const start = () => {
-    if (item && allFields(item.config).some((field) => !isContent(field)))
-      setAsking(true);
+    const size = item ? configBytes(parseConfig(item.config)) : 0;
+    if (size > MAX_PAGE_BYTES)
+      msg.error(
+        `Trang nặng ${Math.ceil(size / 1000)} KB, tối đa 200 KB. Hãy bớt nội dung chữ hoặc tách thành nhiều trang.`,
+      );
+    else if (hasInputs || gaps.length) setAsking(true);
     else void publish();
   };
+  // Without the list a live page would look unpublished.
+  if (!known)
+    return failed ? (
+      <Space wrap className="interface-publish">
+        <span className="interface-help">
+          Chưa kiểm tra được trang đang đăng.
+        </span>
+        <Button onClick={() => void reload()}>Thử lại</Button>
+      </Space>
+    ) : null;
   return (
     <Space wrap className="interface-publish">
       {context}
@@ -121,15 +144,29 @@ export function PublishControls({
       )}
       <PageLink id={link} close={() => setLink(undefined)} />
       <Modal
-        title="Trang có ô nhập liệu"
+        title="Kiểm tra trước khi đăng"
         open={asking}
         okText="Vẫn đăng"
         cancelText="Hủy"
         onOk={() => void publish()}
         onCancel={() => setAsking(false)}
       >
-        Khách điền vào các ô nhập liệu cũng không gửi đi đâu, vì trang này chỉ
-        để xem.
+        {hasInputs && (
+          <p>
+            Khách điền vào các ô nhập liệu cũng không gửi đi đâu, vì trang này
+            chỉ để xem.
+          </p>
+        )}
+        {gaps.length > 0 && (
+          <>
+            <p>Các widget chưa xong:</p>
+            <ul>
+              {gaps.map((gap, index) => (
+                <li key={index}>{gap}</li>
+              ))}
+            </ul>
+          </>
+        )}
       </Modal>
     </Space>
   );

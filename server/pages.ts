@@ -2,9 +2,12 @@ import type { DatabaseSync } from "node:sqlite";
 import { randomBytes } from "node:crypto";
 import {
   allFields,
+  configBytes,
+  MAX_PAGE_BYTES,
   parseConfig,
   type DesignerConfig,
 } from "../src/features/system/interface/model";
+import { stripMetadata, type ImageType } from "./metadata";
 
 export type PublishedPage = {
   id: string;
@@ -16,12 +19,11 @@ export type PublishedPage = {
 };
 const MAX_PAGES = 100;
 const MAX_IMAGES = 500;
-const MAX_CONFIG_BYTES = 200_000;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const newId = () => randomBytes(16).toString("hex");
 
 // Judged by content; the file name and declared type come from the browser.
-function imageType(bytes: Buffer) {
+function imageType(bytes: Buffer): ImageType | undefined {
   const starts = (hex: string) =>
     bytes.subarray(0, hex.length / 2).toString("hex") === hex;
   if (starts("89504e470d0a1a0a")) return "image/png";
@@ -70,7 +72,7 @@ export function createPages(db: DatabaseSync) {
       if (fields.some((field) => field.kind === "Password"))
         throw Error("Không thể đăng trang có ô Mật khẩu.");
       const data = JSON.stringify(config);
-      if (Buffer.byteLength(data) > MAX_CONFIG_BYTES)
+      if (configBytes(config) > MAX_PAGE_BYTES)
         throw Error("Trang vượt quá 200 KB. Hãy bớt nội dung chữ.");
       const old = db
         .prepare("SELECT id FROM pages WHERE owner=? AND item=?")
@@ -115,7 +117,7 @@ export function createPages(db: DatabaseSync) {
         id,
         owner,
         type,
-        bytes,
+        stripMetadata(bytes, type),
       );
       return id;
     },

@@ -97,6 +97,22 @@ try {
     .fill("Tủ bếp gỗ sồi trọn gói");
   await button("Thêm Ảnh").click();
   const photo = await page.screenshot();
+  // Like a phone held upright: stored sideways, with a turn note and a location.
+  const sideways = await page.screenshot({
+    type: "jpeg",
+    clip: { x: 0, y: 0, width: 400, height: 300 },
+  });
+  const note = Buffer.concat([
+    Buffer.from("Exif\0\0MM\0*\0\0\0\x08", "latin1"),
+    Buffer.from([0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]),
+    Buffer.from("GPS-SECRET"),
+  ]);
+  const phonePhoto = Buffer.concat([
+    sideways.subarray(0, 2),
+    Buffer.from([0xff, 0xe1, 0, note.length + 2]),
+    note,
+    sideways.subarray(2),
+  ]);
   await page.getByLabel("Chọn tệp ảnh").setInputFiles({
     name: "bep.png",
     mimeType: "image/png",
@@ -108,6 +124,7 @@ try {
     "Đoạn văn",
     "Thông báo",
     "Nhãn",
+    "Băng ảnh trượt",
     "Thẻ sản phẩm",
     "Bảng thông số",
     "Số liệu",
@@ -122,6 +139,20 @@ try {
       await page
         .getByLabel("Chiều cao widget (px)", { exact: true })
         .fill("300");
+    if (name === "Băng ảnh trượt") {
+      await button("Thêm ảnh").click();
+      for (const index of [1, 2]) {
+        await page.getByLabel(`Chọn tệp ảnh ${index}`).setInputFiles({
+          name: "dien-thoai.jpg",
+          mimeType: "image/jpeg",
+          buffer: phonePhoto,
+        });
+        await page
+          .getByRole("button", { name: `Đổi ảnh ${index}`, exact: true })
+          .waitFor();
+      }
+      await page.getByLabel("Mô tả ảnh 1", { exact: true }).fill("Ảnh dọc");
+    }
     if (name === "Bảng thông số")
       await page
         .getByLabel("Giá trị 1", { exact: true })
@@ -132,6 +163,9 @@ try {
     .fill("Hạng mục|Vật liệu|Kích thước|Đơn vị|Đơn giá|Bảo hành|Ghi chú");
   await button("Lưu cấu hình").click();
   await button("Xuất bản").click();
+  await page.getByText(/Liên hệ tư vấn: chưa có link/).waitFor();
+  if (shots) await page.screenshot({ path: shots + "/warning.png" });
+  await button("Vẫn đăng").click();
   const input = page.getByLabel("Link cho khách", { exact: true });
   await input.waitFor();
   const link = await input.inputValue();
@@ -245,6 +279,27 @@ try {
     calls.filter((path) => !path.startsWith("/api/public/")),
     [],
   );
+  const turned = visitor.locator(
+    ".slick-slide:not(.slick-cloned) img[alt='Ảnh dọc']",
+  );
+  assert.deepEqual(
+    await turned.evaluate((img) => [img.naturalWidth, img.naturalHeight]),
+    [300, 400],
+    "a phone photo must stay upright",
+  );
+  const stored = Buffer.from(
+    await (
+      await fetch(origin + (await turned.getAttribute("src")))
+    ).arrayBuffer(),
+  );
+  assert.ok(stored.length > 1000 && !stored.includes("GPS-SECRET"));
+  await visitor.getByRole("button", { name: "Dừng chạy ảnh" }).click();
+  const slide = () =>
+    visitor.locator(".slick-active").first().getAttribute("data-index");
+  await visitor.waitForTimeout(800);
+  const stopped = await slide();
+  await visitor.waitForTimeout(4000);
+  assert.equal(await slide(), stopped, "the gallery kept moving");
   console.log("Customer view on desktop and mobile OK");
 
   await page
@@ -260,6 +315,7 @@ try {
   await visitor.reload();
   await visitor.getByRole("heading", { name: /trọn gói/ }).waitFor();
   await button("Cập nhật bản đăng").click();
+  await button("Vẫn đăng").click();
   await page.getByText("Đang đăng", { exact: true }).waitFor();
   await visitor.reload();
   await visitor.getByRole("heading", { name: /giảm giá/ }).waitFor();

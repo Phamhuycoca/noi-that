@@ -407,8 +407,9 @@ export default function InterfaceEditor({
   async function importFile(file?: File) {
     if (!file) return;
     try {
-      if (file.size > 200000)
-        throw Error("Tệp cấu hình không được vượt quá 200 KB.");
+      // The only backup of a draft, so any design that can be saved fits.
+      if (file.size > 5_000_000)
+        throw Error("Tệp cấu hình không được vượt quá 5 MB.");
       const next = parseConfig(JSON.parse(await file.text()));
       change(isComponent ? toComponentConfig(next) : toInterfaceConfig(next));
       setSelected(undefined);

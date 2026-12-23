@@ -91,7 +91,7 @@ Thư viện hỗ trợ tối đa 200 mục, lưu theo tài khoản trong `orbit:
 
 Vào **Hệ thống → Cấu hình giao diện** (`/admin/system/interface-designer`) bằng tài khoản có quyền Hệ thống. Kéo component từ thư viện vào vùng thiết kế hoặc bấm **+**; kéo tay nắm để sắp xếp. Có nút lên/xuống và hỗ trợ bàn phím (Space, mũi tên, Space; Escape để hủy).
 
-Hỗ trợ ô văn bản, nhiều dòng, số, lựa chọn, ngày tháng và công tắc; chỉnh nhãn, tên trường, gợi ý, bắt buộc, chiều rộng và bố cục 1–3 cột. **Xem trước** dựng biểu mẫu và kiểm tra dữ liệu bằng Formily. **Lưu cấu hình** lưu riêng theo tài khoản trong localStorage của trình duyệt; bản nháp chưa đồng bộ lên máy chủ và chưa áp dụng vào các biểu mẫu nghiệp vụ hiện có. Lưu trước khi rời trang. **Xuất cấu hình / Nhập JSON** dùng để sao lưu và chuyển cấu hình, giới hạn 100 widget (tính cả widget trong khối) / 200 KB. Có hoàn tác và làm lại.
+Hỗ trợ ô văn bản, nhiều dòng, số, lựa chọn, ngày tháng và công tắc; chỉnh nhãn, tên trường, gợi ý, bắt buộc, chiều rộng và bố cục 1–3 cột. **Xem trước** dựng biểu mẫu và kiểm tra dữ liệu bằng Formily. **Lưu cấu hình** lưu riêng theo tài khoản trong localStorage của trình duyệt; bản nháp chưa đồng bộ lên máy chủ và chưa áp dụng vào các biểu mẫu nghiệp vụ hiện có. Lưu trước khi rời trang. **Xuất cấu hình / Nhập JSON** dùng để sao lưu và chuyển cấu hình, giới hạn 100 widget (tính cả widget trong khối), tệp tối đa 5 MB. Có hoàn tác và làm lại.
 
 **Formily Schema** xuất schema dành cho lập trình viên; đăng ký các component cùng `Grid` và `Cell` như trong `src/features/system/interface/Renderer.tsx` khi tái sử dụng. Tệp schema không phải tệp cấu hình để nhập lại vào trình thiết kế. Dự án dùng `@formily/core`, `@formily/react` và adapter cộng đồng `@designable-next/formily-antd-v6` cho React 19 / Ant Design 6 (bản alpha); import trực tiếp các module CommonJS vì package chưa xuất bản thư mục ESM. Kiểm thử tính năng: `npm run test:interface`.
 
@@ -102,7 +102,7 @@ Hỗ trợ ô văn bản, nhiều dòng, số, lựa chọn, ngày tháng và c�
 3. **Ngừng đăng** làm link hết hiệu lực ngay; đăng lại sẽ có link mới. Xóa giao diện cũng ngừng trang của nó.
 4. Tab **Trang đã đăng** liệt kê các trang của tài khoản, kể cả khi bản nháp nằm ở trình duyệt khác. Tài khoản `admin` thấy và ngừng được mọi trang. Chỉ vai trò có quyền Hệ thống mới đăng được.
 
-Trang khách chỉ để xem: ô nhập liệu trên trang không gửi dữ liệu đi đâu. Không đăng được giao diện có ô mật khẩu. Ảnh nhận JPEG, PNG, WebP tối đa 5 MB; ai có địa chỉ ảnh đều xem được, kể cả khi trang đã ngừng đăng. Giới hạn 100 trang, 500 ảnh, mỗi trang 200 KB. Trang và ảnh nằm trong SQLite nên có trong bản sao lưu; bản nháp thì không.
+Trang khách chỉ để xem: ô nhập liệu trên trang không gửi dữ liệu đi đâu. Không đăng được giao diện có ô mật khẩu. Trước khi đăng, Orbit liệt kê nút chưa có link và ảnh còn trống. Ảnh nhận JPEG, PNG, WebP tối đa 5 MB và được bỏ thông tin kèm theo như vị trí GPS; ai có địa chỉ ảnh đều xem được, kể cả khi trang đã ngừng đăng. Giới hạn 100 trang, 500 ảnh, mỗi trang 200 KB. Trang và ảnh nằm trong SQLite nên có trong bản sao lưu; bản nháp thì không.
 
 Link dùng địa chỉ đang mở Orbit. Mở bằng `localhost` thì link chỉ xem được trên máy đó. Để máy khác trong mạng nội bộ xem được, chạy `npm run build` rồi `npm run preview -- --host`, mở Orbit bằng địa chỉ mạng của máy và sao chép lại link. Cách này cũng mở màn hình đăng nhập nội bộ cho cả mạng đó, nên chỉ dùng trong mạng tin cậy và đặt `ADMIN_PASSWORD` mạnh. Không dùng `npm run dev` cho việc này và không đưa ra Internet; khách ở ngoài cần máy chủ riêng.
 

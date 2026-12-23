@@ -313,6 +313,11 @@
 .interface-publish {
   margin-top: 12px;
 }
+.interface-notice {
+  margin: 0;
+  color: #b45309;
+  font-size: 13px;
+}
 .interface-error {
   margin: 0;
   color: #dc2626;
@@ -391,6 +396,14 @@
   margin: 0 0 6px;
   font-size: 17px;
   overflow-wrap: anywhere;
+}
+.content-gallery-frame {
+  position: relative;
+}
+.content-gallery-toggle {
+  position: absolute;
+  top: 8px;
+  right: 8px;
 }
 .content-price {
   margin-bottom: 8px;

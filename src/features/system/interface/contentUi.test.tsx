@@ -317,3 +317,95 @@ it("does not keep the old address behind a refused link", () => {
   type("tel:0901 234 567");
   expect(link()).toBe("tel:0901234567");
 });
+
+it("does not let a list shift under a running upload", async () => {
+  let finish: ((response: unknown) => void) | undefined;
+  vi.stubGlobal("fetch", (url: string) =>
+    url === "/api/images"
+      ? new Promise((resolve) => (finish = resolve))
+      : Promise.reject(new Error("offline")),
+  );
+  openInterface("gallery-upload");
+  fireEvent.click(screen.getByRole("button", { name: "Thêm Băng ảnh trượt" }));
+  fireEvent.click(screen.getByRole("button", { name: "Thêm ảnh" }));
+  const remove = () =>
+    screen.getByRole("button", { name: "Xóa ảnh 1" }) as HTMLButtonElement;
+  expect(remove().disabled).toBe(false);
+  fireEvent.change(screen.getByLabelText("Chọn tệp ảnh 2"), {
+    target: { files: [new File(["x"], "a.png", { type: "image/png" })] },
+  });
+  await waitFor(() => expect(finish).toBeTruthy());
+  expect(remove().disabled).toBe(true);
+  finish!({ ok: true, json: async () => ({ id: image }) });
+  await waitFor(() => expect(remove().disabled).toBe(false));
+});
+
+it("says what a table leaves out", () => {
+  openInterface("rows");
+  fireEvent.click(screen.getByRole("button", { name: "Thêm Bảng" }));
+  const rows = screen.getByLabelText(/^Các hàng/);
+  const type = (count: number, line: string) =>
+    fireEvent.change(rows, {
+      target: { value: Array(count).fill(line).join("\n") },
+    });
+  type(62, "Tủ | 5tr");
+  fireEvent.blur(rows);
+  expect(screen.getByText(/Chỉ giữ 50 hàng đầu, đã bỏ 12 hàng/)).toBeTruthy();
+  type(2, "Tủ | 5tr | Có đá");
+  expect(screen.getByText(/có nhiều ô hơn số cột/)).toBeTruthy();
+  type(2, "Tủ | 5tr");
+  expect(screen.queryByText(/Chỉ giữ|nhiều ô hơn/)).toBeNull();
+});
+
+it("lets a viewer stop a moving gallery, and respects reduced motion", () => {
+  const gallery = widget("Gallery", {
+    images: [
+      { image, alt: "Một" },
+      { image, alt: "Hai" },
+    ],
+    autoplay: true,
+  });
+  show(gallery);
+  fireEvent.click(screen.getByRole("button", { name: "Dừng chạy ảnh" }));
+  expect(screen.getByRole("button", { name: "Chạy ảnh" })).toBeTruthy();
+  cleanup();
+  const { matchMedia } = window;
+  window.matchMedia = ((query: string) => ({
+    ...matchMedia(query),
+    matches: query.includes("reduced-motion"),
+  })) as typeof matchMedia;
+  try {
+    show(gallery);
+    expect(screen.getByRole("button", { name: "Chạy ảnh" })).toBeTruthy();
+  } finally {
+    window.matchMedia = matchMedia;
+  }
+});
+
+it("starts resizing a product card from its picture height", () => {
+  openInterface("product-size");
+  fireEvent.click(screen.getByRole("button", { name: "Thêm Thẻ sản phẩm" }));
+  fireEvent.keyDown(
+    screen.getByRole("button", { name: "Đổi kích thước Tên sản phẩm" }),
+    { key: "ArrowDown" },
+  );
+  expect(allFields(saved("product-size"))[0].height).toBe(248);
+});
+
+it("imports a backup larger than a page may be", async () => {
+  openInterface("backup");
+  const config = {
+    ...emptyConfig,
+    title: "Bản sao lớn",
+    fields: [makeContent("Line")],
+  };
+  const file = new File(
+    [JSON.stringify(config) + " ".repeat(300_000)],
+    "sao-luu.json",
+  );
+  file.text = async () => JSON.stringify(config);
+  fireEvent.change(document.querySelector('input[accept*="json"]')!, {
+    target: { files: [file] },
+  });
+  await screen.findByText(/Đã nhập cấu hình/);
+});

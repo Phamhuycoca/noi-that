@@ -35,7 +35,8 @@ main > aside {
   font-weight: 700;
   letter-spacing: -1px;
 }
-i {
+/* The logo is a bare element; libraries use the same tag with a class. */
+i:not([class]) {
   width: 32px;
   height: 32px;
   border: 6px solid;
@@ -43,7 +44,7 @@ i {
   position: relative;
   transform: rotate(-35deg);
 }
-i:after {
+i:not([class]):after {
   content: "";
   position: absolute;
   inset: 4px -13px;
