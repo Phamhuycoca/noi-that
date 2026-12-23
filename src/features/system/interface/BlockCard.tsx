@@ -54,7 +54,7 @@ export function BlockCard({
     >
       <CardBar
         name={name}
-        title={<strong>{block.title}</strong>}
+        title={<span style={{ fontWeight: 600 }}>{block.title}</span>}
         drag={{ ...attributes, ...listeners }}
         {...actions}
       />

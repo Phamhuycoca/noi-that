@@ -312,6 +312,102 @@ try {
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
   console.log("Interface designer drag, preview, persistence and mobile OK");
   await page.setViewportSize({ width: 1600, height: 950 });
+  await page.reload();
+  await page.getByRole("tab", { name: /^Component của tôi/ }).click();
+  await page
+    .getByRole("button", { name: "Tạo component", exact: true })
+    .click();
+  await page.getByLabel("Tên biểu mẫu", { exact: true }).fill("Thông tin giao");
+  const drag = async (from, to) => {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 20 });
+    await page.mouse.up();
+  };
+  const center = (box) => ({
+    x: box.x + box.width / 2,
+    y: box.y + box.height / 2,
+  });
+  for (const name of ["Ô nhập văn bản", "Danh sách lựa chọn"]) {
+    const handle = page.getByRole("button", { name: "Kéo " + name });
+    await handle.scrollIntoViewIfNeeded();
+    const area = await page.locator(".interface-canvas").boundingBox();
+    await drag(center(await handle.boundingBox()), {
+      x: area.x + area.width / 2,
+      y: area.y + area.height - 30,
+    });
+    await page.getByRole("button", { name: "Cấu hình " + name }).waitFor();
+  }
+  assert.equal(await page.locator(".interface-field").count(), 2);
+  const card = page.locator(".interface-field").first();
+  const control = card.locator("input");
+  const before = await control.boundingBox();
+  const cardBefore = await card.boundingBox();
+  const corner = page.getByRole("button", {
+    name: "Đổi kích thước Ô nhập văn bản",
+  });
+  await corner.scrollIntoViewIfNeeded();
+  const grip = center(await corner.boundingBox());
+  await drag(grip, { x: grip.x + 100, y: grip.y + 60 });
+  const after = await control.boundingBox();
+  assert.ok((await card.boundingBox()).width > cardBefore.width + 40);
+  assert.ok(Math.abs(after.height - before.height - 60) <= 2);
+  await page
+    .getByRole("button", { name: "Thêm Công tắc", exact: true })
+    .click();
+  await page.getByLabel("Chiều cao widget (px)", { exact: true }).fill("100");
+  await page
+    .getByRole("button", { name: "Lưu component", exact: true })
+    .click();
+  await page.reload();
+  await page.getByRole("tab", { name: /^Component của tôi/ }).click();
+  const saved = page.getByRole("article", { name: "Component Thông tin giao" });
+  await saved.getByRole("button", { name: "Xem trước", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  // Formily wraps the input; the wrapper carries the chosen size.
+  const previewed = dialog.locator(".ant-input-affix-wrapper").first();
+  await previewed.waitFor();
+  // offsetHeight ignores the dialog's opening scale animation.
+  const size = (element) => [element.offsetWidth, element.offsetHeight];
+  const [textWidth, textHeight] = await previewed.evaluate(size);
+  assert.ok(Math.abs(textHeight - after.height) <= 2, `input ${textHeight}`);
+  const [listWidth] = await dialog
+    .locator(".ant-select")
+    .first()
+    .evaluate(size);
+  assert.ok(textWidth > listWidth, `${textWidth} > ${listWidth}`);
+  const [, frameHeight] = await dialog
+    .locator(".ant-formily-item-control-content-component")
+    .filter({ has: page.getByRole("switch") })
+    .evaluate(size);
+  assert.ok(Math.abs(frameHeight - 100) <= 2, `switch frame ${frameHeight}`);
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: /^Giao diện/ }).click();
+  await page
+    .getByRole("button", { name: "Tạo giao diện", exact: true })
+    .click();
+  await page.getByLabel("Tên biểu mẫu", { exact: true }).fill("Phiếu giao");
+  const template = page.getByRole("button", {
+    name: "Kéo component Thông tin giao",
+  });
+  await template.scrollIntoViewIfNeeded();
+  const target = await page.locator(".interface-canvas").boundingBox();
+  await drag(center(await template.boundingBox()), {
+    x: target.x + target.width / 2,
+    y: target.y + 100,
+  });
+  const placed = page.locator(".interface-block");
+  await placed.waitFor();
+  assert.equal(await placed.count(), 1);
+  assert.equal(await page.locator(".interface-field").count(), 1);
+  const placedInput = await placed.locator("input").first().boundingBox();
+  assert.ok(Math.abs(placedInput.height - after.height) <= 2);
+  await page.getByRole("button", { name: "Lưu cấu hình", exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await placed.waitFor();
+  assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+  console.log("Multi-widget component resize and block OK");
+  await page.setViewportSize({ width: 1600, height: 950 });
   await page.goto(origin + "/admin/engineering/planner");
   const planner = page.locator(".planner-workspace");
   assert.equal(await page.locator("iframe").count(), 0);

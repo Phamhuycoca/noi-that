@@ -138,6 +138,11 @@ describe("component blocks and widget sizes", () => {
       expect(controlStyle(field)).toEqual({});
       expect(frameHeight(field)).toBe(80);
     }
+    for (const kind of ["Radio", "CheckboxGroup", "Slider"] as const) {
+      const field = { ...makeField(kind), height: 80 };
+      expect(controlStyle(field)).toEqual({ width: "100%" });
+      expect(frameHeight(field)).toBe(80);
+    }
     expect(controlStyle(inner)).toEqual({ width: "100%", height: 48 });
     expect(frameHeight(inner)).toBeUndefined();
   });

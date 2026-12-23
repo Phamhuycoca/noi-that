@@ -103,21 +103,25 @@ export function fieldSpan(
 ) {
   return item.fullWidth ? columns : Math.min(item.columnSpan ?? 1, columns);
 }
-// These controls keep their own shape; a chosen height only grows their frame.
-const hasFixedShape = (kind: ComponentKind) =>
-  ["Switch", "Checkbox", "Rate"].includes(kind);
+// Only box-shaped controls stretch; for the others a chosen height grows the frame.
+const stretches = (kind: ComponentKind) =>
+  !["Switch", "Checkbox", "Rate", "Radio", "CheckboxGroup", "Slider"].includes(
+    kind,
+  );
 export function controlStyle(field: DesignerField): {
   width?: string;
   height?: number;
 } {
-  if (hasFixedShape(field.kind)) return {};
+  if (["Switch", "Checkbox", "Rate"].includes(field.kind)) return {};
   return {
     width: "100%",
-    ...(field.height !== undefined ? { height: field.height } : {}),
+    ...(field.height !== undefined && stretches(field.kind)
+      ? { height: field.height }
+      : {}),
   };
 }
 export const frameHeight = (field: DesignerField) =>
-  hasFixedShape(field.kind) ? field.height : undefined;
+  stretches(field.kind) ? undefined : field.height;
 const boundedInteger = (value: unknown, min: number, max: number) =>
   typeof value === "number" &&
   Number.isInteger(value) &&

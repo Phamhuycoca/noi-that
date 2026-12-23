@@ -50,9 +50,7 @@ export function ControlPreview({ field }: { field: DesignerField }) {
     case "CheckboxGroup":
       return <Checkbox.Group style={props.style} options={options} />;
     case "Slider":
-      return (
-        <Slider style={field.height ? { height: field.height } : undefined} />
-      );
+      return <Slider />;
     case "Rate":
       return <Rate />;
   }

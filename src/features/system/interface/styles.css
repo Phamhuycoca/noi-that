@@ -248,6 +248,10 @@
   text-align: left;
   cursor: pointer;
 }
+/* Controls must follow the pointer while being resized. */
+.interface-field-sample * {
+  transition: none !important;
+}
 .interface-field-sample.sample-TextArea {
   min-height: 70px;
 }
@@ -281,6 +285,10 @@
 .interface-form-grid {
   display: grid;
   gap: 0 20px;
+}
+/* Formily sets its own min-height with higher priority. */
+.interface-form-cell.has-frame .ant-formily-item-control-content-component {
+  min-height: var(--interface-frame) !important;
 }
 .interface-json {
   background: #f8fafc;
