@@ -77,6 +77,20 @@ Các màn hình nhập liệu khai báo trường, trạng thái và chứng t�
 8. Nhập chấm công, lương khoán và tạm ứng. Khi tạo bảng lương, chọn người và tháng rồi bấm tổng hợp. Điền đơn giá tăng ca, thưởng và khấu trừ. Duyệt lương không tự sinh phiếu chi.
 9. Báo cáo nằm trong từng nhóm nghiệp vụ. Nhắc hạn hiện trong giao diện. Dữ liệu mới từ máy khác cần tải lại trang. Máy chủ từ chối ghi nếu phiên bản dữ liệu đã cũ.
 
+## Cấu hình giao diện kéo thả
+
+Màn hình mở bằng danh sách **Giao diện** và **Component của tôi**, có tìm kiếm, tạo mới, thiết kế, xem trước, nhân bản và xóa. Component là control Ant Design: Input, Input.TextArea, Input.Password, InputNumber, Select, DatePicker, TimePicker, Checkbox, Checkbox.Group, Radio.Group, Switch, Slider và Rate. Vùng thiết kế hiển thị control thật; mở **Xem trước** để tương tác và kiểm tra dữ liệu bằng Formily.
+
+**Tạo component** cho phép chọn một control Ant Design, cấu hình nhãn, placeholder, bắt buộc và các lựa chọn rồi lưu mẫu dùng lại. Chọn control khác trong màn hình này sẽ thay thế control hiện tại. Trong giao diện, kéo từ **Control Ant Design** hoặc **Mẫu control đã lưu**; **Lưu trường thành component** lưu cấu hình của control đang chọn. Mỗi lần thêm tạo bản sao độc lập với mã/tên mới. Các mẫu nhiều trường của phiên bản trước được giữ nguyên nội dung và chuyển vào danh sách giao diện.
+
+Thư viện hỗ trợ tối đa 200 mục, lưu theo tài khoản trong `orbit:interfaces:v2:<user>`. Cấu hình đơn của phiên bản trước tự xuất hiện trong danh sách và được chuyển sang định dạng thư viện khi lưu; bản lưu cũ được giữ lại. Quay về danh sách khi còn thay đổi chưa lưu sẽ yêu cầu xác nhận.
+
+Vào **Hệ thống → Cấu hình giao diện** (`/admin/system/interface-designer`) bằng tài khoản có quyền Hệ thống. Kéo component từ thư viện vào vùng thiết kế hoặc bấm **+**; kéo tay nắm để sắp xếp. Có nút lên/xuống và hỗ trợ bàn phím (Space, mũi tên, Space; Escape để hủy).
+
+Hỗ trợ ô văn bản, nhiều dòng, số, lựa chọn, ngày tháng và công tắc; chỉnh nhãn, tên trường, gợi ý, bắt buộc, chiều rộng và bố cục 1–3 cột. **Xem trước** dựng biểu mẫu và kiểm tra dữ liệu bằng Formily. **Lưu cấu hình** lưu riêng theo tài khoản trong localStorage của trình duyệt; chưa đồng bộ lên máy chủ và chưa áp dụng vào các biểu mẫu nghiệp vụ hiện có. Lưu trước khi rời trang. **Xuất cấu hình / Nhập JSON** dùng để sao lưu và chuyển cấu hình, giới hạn 100 component / 200 KB. Có hoàn tác và làm lại.
+
+**Formily Schema** xuất schema dành cho lập trình viên; đăng ký các component cùng `Grid` và `Cell` như trong `src/features/system/interface/Renderer.tsx` khi tái sử dụng. Tệp schema không phải tệp cấu hình để nhập lại vào trình thiết kế. Dự án dùng `@formily/core`, `@formily/react` và adapter cộng đồng `@designable-next/formily-antd-v6` cho React 19 / Ant Design 6 (bản alpha); import trực tiếp các module CommonJS vì package chưa xuất bản thư mục ESM. Kiểm thử tính năng: `npm run test:interface`.
+
 ## Sao lưu và phục hồi
 
 Dữ liệu và tệp đính kèm nằm trong `.orbit/workshop.db`. Bảo vệ cả thư mục và các bản sao vì có thông tin khách hàng, lương và thông tin đăng nhập đã băm. Hệ thống → Nhật ký hệ thống → Sao lưu SQLite tạo bản sao cùng thư mục. Lưu thêm bản sao ở nơi an toàn ngoài máy.

@@ -169,8 +169,148 @@ try {
       paths.add(new URL(page.url()).pathname);
     }
   }
-  assert.equal(paths.size, 62);
+  assert.equal(paths.size, 63);
   console.log(visited, "menu screens OK");
+  await page.setViewportSize({ width: 1600, height: 950 });
+  await page.goto(origin + "/admin/system/interface-designer");
+  await page
+    .getByRole("button", { name: "Tạo giao diện", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Thêm Ô nhập văn bản", exact: true })
+    .click();
+  await page
+    .getByLabel("Nhãn hiển thị", { exact: true })
+    .fill("Tên khách hàng");
+  const palette = await page
+    .getByRole("button", { name: "Kéo Ô nhập số", exact: true })
+    .boundingBox();
+  const canvas = await page.locator(".interface-canvas").boundingBox();
+  await page.mouse.move(
+    palette.x + palette.width / 2,
+    palette.y + palette.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(
+    canvas.x + canvas.width / 2,
+    canvas.y + canvas.height - 30,
+    { steps: 20 },
+  );
+  await page.mouse.up();
+  await page
+    .getByRole("button", { name: "Cấu hình Ô nhập số", exact: true })
+    .waitFor();
+  await page
+    .getByRole("button", { name: "Di chuyển Ô nhập số", exact: true })
+    .focus();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Space");
+  await page.getByRole("button", { name: "Lưu cấu hình", exact: true }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Thiết kế", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Cấu hình Tên khách hàng", exact: true })
+    .waitFor();
+  assert.equal(await page.locator(".interface-field").count(), 2);
+  await page.getByRole("button", { name: "Xem trước", exact: true }).click();
+  await page
+    .getByRole("dialog")
+    .getByText("Tên khách hàng", { exact: true })
+    .waitFor();
+  await page
+    .getByRole("button", { name: "Kiểm tra biểu mẫu", exact: true })
+    .click();
+  await page
+    .getByText(
+      "Dữ liệu hợp lệ. Đây là bản xem trước, dữ liệu chưa được gửi lên máy chủ.",
+      { exact: true },
+    )
+    .waitFor();
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("button", { name: "Cấu hình Tên khách hàng", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Lưu trường thành component", exact: true })
+    .click();
+  await page
+    .getByLabel("Tên component", { exact: true })
+    .fill("Khối khách hàng");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Lưu component", exact: true })
+    .click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Danh sách", exact: true }).click();
+  await page
+    .getByRole("tab", { name: "Component của tôi (1)", exact: true })
+    .click();
+  await page
+    .getByRole("article", { name: "Component Khối khách hàng", exact: true })
+    .waitFor();
+  await page.getByRole("tab", { name: "Giao diện (1)", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Tạo giao diện", exact: true })
+    .click();
+  await page
+    .getByLabel("Tên biểu mẫu", { exact: true })
+    .fill("Giao diện tái sử dụng");
+  const customPalette = await page
+    .getByRole("button", { name: "Kéo component Khối khách hàng", exact: true })
+    .boundingBox();
+  const newCanvas = await page.locator(".interface-canvas").boundingBox();
+  await page.mouse.move(
+    customPalette.x + customPalette.width / 2,
+    customPalette.y + customPalette.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(newCanvas.x + newCanvas.width / 2, newCanvas.y + 100, {
+    steps: 20,
+  });
+  await page.mouse.up();
+  await page
+    .getByRole("button", { name: "Cấu hình Tên khách hàng", exact: true })
+    .waitFor();
+  assert.equal(await page.locator(".interface-field").count(), 1);
+  await page.getByRole("button", { name: "Lưu cấu hình", exact: true }).click();
+  await page.reload();
+  await page
+    .getByRole("article", {
+      name: "Giao diện Giao diện tái sử dụng",
+      exact: true,
+    })
+    .waitFor();
+  assert.equal(await page.getByRole("article").count(), 2);
+  await page
+    .getByRole("article", {
+      name: "Giao diện Giao diện tái sử dụng",
+      exact: true,
+    })
+    .getByRole("button", { name: "Thiết kế", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Cấu hình Tên khách hàng", exact: true })
+    .waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await page
+    .getByRole("article", {
+      name: "Giao diện Giao diện tái sử dụng",
+      exact: true,
+    })
+    .waitFor();
+  assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+  await page
+    .getByRole("article", {
+      name: "Giao diện Giao diện tái sử dụng",
+      exact: true,
+    })
+    .getByRole("button", { name: "Thiết kế", exact: true })
+    .click();
+  await page.locator(".interface-designer").waitFor();
+  assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+  console.log("Interface designer drag, preview, persistence and mobile OK");
   await page.setViewportSize({ width: 1600, height: 950 });
   await page.goto(origin + "/admin/engineering/planner");
   const planner = page.locator(".planner-workspace");

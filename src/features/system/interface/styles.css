@@ -1,0 +1,288 @@
+.interface-designer {
+  min-width: 0;
+}
+.interface-canvas-frame {
+  position: relative;
+  max-width: 100%;
+  min-width: 0;
+  padding-bottom: 18px;
+}
+.interface-resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #5146e5;
+  border-radius: 5px;
+  background: #fff;
+  color: #5146e5;
+  cursor: nwse-resize;
+  touch-action: none;
+  z-index: 3;
+}
+.interface-resize-handle.horizontal {
+  right: -8px;
+  bottom: 12px;
+  cursor: ew-resize;
+  width: 22px;
+  height: 28px;
+}
+.interface-resize-handle:focus-visible {
+  outline: 2px solid #5146e5;
+  outline-offset: 3px;
+}
+.interface-drag-overlay {
+  padding: 12px;
+  border-color: #5146e5;
+  box-shadow: 0 6px 20px #0002;
+}
+.interface-basic-controls {
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 2px;
+  margin-bottom: 16px;
+}
+.interface-palette-item .interface-drag {
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.interface-field-sample {
+  background: white;
+}
+.interface-control-description {
+  display: block;
+  color: #64748b;
+  font-size: 11px;
+  margin-top: 3px;
+}
+.interface-library-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.interface-library-heading h3 {
+  margin: 0;
+}
+.interface-library-search {
+  max-width: 360px;
+  margin-bottom: 20px;
+}
+.interface-library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+.interface-library-card {
+  padding: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: white;
+  min-width: 0;
+}
+.interface-library-card h3 {
+  overflow-wrap: anywhere;
+  margin: 12px 0;
+}
+.interface-card-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  min-height: 70px;
+  align-content: start;
+}
+.interface-card-fields span {
+  background: #f8fafc;
+  color: #64748b;
+  border: 1px solid #e2e8f0;
+  border-radius: 5px;
+  padding: 8px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.interface-toolbar,
+.interface-canvas-heading,
+.interface-field-bar,
+.interface-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.interface-toolbar {
+  flex-wrap: wrap;
+}
+.interface-help {
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.interface-workspace {
+  display: grid;
+  grid-template-columns: 220px minmax(280px, 1fr) 260px;
+  gap: 16px;
+  align-items: start;
+}
+.interface-panel,
+.interface-design-panel {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  min-width: 0;
+}
+.interface-panel h3,
+.interface-canvas-heading h3 {
+  font-size: 15px;
+  margin: 0 0 16px;
+}
+.interface-palette-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 4px;
+  margin-bottom: 10px;
+  background: white;
+  position: relative;
+  z-index: 2;
+}
+.interface-drag {
+  border: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  color: #475569;
+  padding: 4px;
+  font: inherit;
+  font-size: 13px;
+}
+.interface-drag:focus-visible,
+.interface-field-title:focus-visible,
+.interface-field-sample:focus-visible {
+  outline: 2px solid #5146e5;
+  outline-offset: 2px;
+}
+.interface-canvas {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 420px;
+  padding: 14px;
+  background: #f8fafc;
+  border: 2px dashed #cbd5e1;
+  border-radius: 10px;
+}
+.interface-canvas.is-over {
+  border-color: #5146e5;
+}
+.interface-field {
+  position: relative;
+  padding: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  min-width: 0;
+}
+.interface-field.is-selected {
+  border-color: #5146e5;
+  box-shadow: 0 0 0 1px #5146e5;
+}
+.interface-field-bar {
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.interface-field-title {
+  flex: 1;
+  min-width: 60px;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.interface-field-sample {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  padding: 8px 10px;
+  color: #94a3b8;
+  border: 1px solid #d9d9d9;
+  border-radius: 6px;
+  background: #fafafa;
+  text-align: left;
+  cursor: pointer;
+}
+.interface-field-sample.sample-TextArea {
+  min-height: 70px;
+}
+.interface-field small {
+  display: block;
+  color: #64748b;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.interface-required {
+  color: #dc2626;
+}
+.interface-empty {
+  grid-column: 1 / -1;
+  padding: 90px 0;
+}
+.interface-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.interface-settings h3 {
+  margin: 6px 0;
+}
+.interface-settings label {
+  font-size: 13px;
+}
+.interface-setting-row {
+  margin: 5px 0;
+}
+.interface-form-grid {
+  display: grid;
+  gap: 0 20px;
+}
+.interface-json {
+  background: #f8fafc;
+  padding: 16px;
+  border-radius: 8px;
+  max-height: 60vh;
+  overflow: auto;
+  font-size: 12px;
+}
+@media (max-width: 1250px) {
+  .interface-workspace {
+    grid-template-columns: 180px minmax(260px, 1fr);
+  }
+  .interface-settings {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 700px) {
+  .interface-field,
+  .interface-form-grid > div {
+    grid-column: 1 / -1 !important;
+  }
+  .interface-resize-handle.horizontal {
+    display: none;
+  }
+  .interface-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .interface-canvas,
+  .interface-form-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}

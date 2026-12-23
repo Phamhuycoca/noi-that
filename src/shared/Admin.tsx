@@ -59,6 +59,7 @@ import { Timeline } from "./Timeline";
 import { create } from "./create";
 import { importCuts } from "../features/engineering/cut/importCuts";
 const Planner = lazy(() => import("../features/engineering/planner"));
+const InterfaceDesigner = lazy(() => import("../features/system/interface"));
 const icons = [
   <TeamOutlined />,
   <ShopOutlined />,
@@ -72,7 +73,10 @@ const icons = [
   <SettingOutlined />,
 ];
 const title = (key: string) =>
-  schema[key]?.title || reports[key]?.title || "Tổng quan";
+  (key === "interfaceDesigner" ? "Cấu hình giao diện" : undefined) ||
+  schema[key]?.title ||
+  reports[key]?.title ||
+  "Tổng quan";
 export function Admin({
   screen: key,
   collapsed,
@@ -116,6 +120,7 @@ export function Admin({
   }>();
   const [msg, context] = message.useMessage();
   const s = schema[key];
+  const screenGroup = screens.find((screen) => screen.key === key)?.group;
   const can = (k: string) =>
     roles[role].includes(schema[k]?.group ?? reports[k]?.group);
   const go = (k: string, id?: string) => {
@@ -312,7 +317,7 @@ export function Admin({
               defaultOpenKeys={
                 key === "home"
                   ? []
-                  : ["group" + (s?.group ?? reports[key]?.group)]
+                  : ["group" + screenGroup]
               }
               items={menu}
               onClick={(e) => {
@@ -389,7 +394,7 @@ export function Admin({
               <small>
                 {key === "home"
                   ? today()
-                  : groups[s?.group ?? reports[key]?.group]}
+                  : groups[screenGroup ?? 0]}
               </small>
               <h2>{title(key)}</h2>
             </div>
@@ -431,7 +436,8 @@ export function Admin({
                       </Button>
                     ))
                 : key !== "layout" &&
-                  key !== "planner" && (
+                  key !== "planner" &&
+                  key !== "interfaceDesigner" && (
                     <>
                       <Button
                         icon={<PrinterOutlined />}
@@ -477,6 +483,10 @@ export function Admin({
           </div>
           {key === "home" ? (
             <Overview rows={rows} go={go} can={can} />
+          ) : key === "interfaceDesigner" ? (
+            <Suspense fallback={<p>Đang tải trình cấu hình giao diện…</p>}>
+              <InterfaceDesigner key={state.user} user={state.user} />
+            </Suspense>
           ) : key === "planner" ? (
             <Suspense fallback={<p>Đang tải công cụ thiết kế…</p>}>
               <Planner
