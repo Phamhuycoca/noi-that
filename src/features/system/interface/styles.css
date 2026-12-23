@@ -44,7 +44,7 @@
   box-shadow: 0 6px 20px #0002;
 }
 .interface-basic-controls {
-  max-height: 360px;
+  max-height: min(240px, 28vh);
   overflow-y: auto;
   padding: 2px;
   margin-bottom: 16px;
@@ -145,6 +145,13 @@
 .interface-canvas-heading h3 {
   font-size: 15px;
   margin: 0 0 16px;
+}
+/* Stays beside the canvas, so a drag never starts with the target off screen. */
+.interface-palette {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
 }
 .interface-palette-item {
   display: flex;
@@ -299,6 +306,9 @@
   background: #fff;
   color: inherit;
 }
+.interface-publish {
+  margin-top: 12px;
+}
 .interface-error {
   margin: 0;
   color: #dc2626;
@@ -312,12 +322,19 @@
   border: 1px solid #e2e8f0;
   border-radius: 8px;
 }
-.interface-form-cell > [class^="content-"],
-.interface-form-cell > .ant-alert,
-.interface-form-cell > .ant-collapse,
-.interface-form-cell > .ant-descriptions,
-.interface-form-cell > .ant-table-wrapper {
+/* Inputs and blocks space themselves; content widgets do not. */
+.interface-form-cell
+  > :not(.ant-formily-item, .interface-form-grid, .interface-block-heading) {
   margin-bottom: 20px;
+}
+/* Undo the app's styles for its own plain tables. */
+.interface-form-cell table,
+.interface-field-sample.is-content table {
+  margin: 0;
+}
+.interface-form-cell td:nth-child(2),
+.interface-field-sample.is-content td:nth-child(2) {
+  font-weight: 400;
 }
 .ant-typography.content-heading {
   margin-top: 0;
@@ -349,6 +366,9 @@
   text-align: center;
   overflow: hidden;
 }
+.content-product .ant-card-cover > .content-image-empty {
+  display: flex;
+}
 .content-product .ant-card-cover > * {
   border-radius: 8px 8px 0 0;
 }
@@ -379,6 +399,10 @@
   }
 }
 @media (max-width: 700px) {
+  .interface-palette {
+    position: static;
+    max-height: none;
+  }
   .interface-field,
   .interface-form-grid > div {
     grid-column: 1 / -1 !important;

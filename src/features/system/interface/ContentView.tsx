@@ -195,7 +195,8 @@ export function ContentView(props: ViewProps) {
       const { steps, current } = props.content;
       return (
         <Steps
-          current={current ?? 0}
+          // No step is highlighted when none is chosen.
+          current={current ?? -1}
           items={steps.map((step) => ({
             title: step.title,
             content: step.text || undefined,

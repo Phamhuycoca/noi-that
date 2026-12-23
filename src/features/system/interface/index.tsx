@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Alert,
   Button,
@@ -30,6 +30,10 @@ import {
   type Library,
   type LibraryItem,
 } from "./library";
+import { post } from "./api";
+import { PublishControls } from "./PublishControls";
+import { PublishedPages } from "./PublishedPages";
+import { usePages } from "./usePages";
 import "./styles.css";
 
 export default function InterfaceDesigner({ user }: { user: string }) {
@@ -41,7 +45,14 @@ export default function InterfaceDesigner({ user }: { user: string }) {
     }
   });
   const [library, setLibrary] = useState(initial.library);
-  const [kind, setKind] = useState<LibraryItem["kind"]>("interface");
+  const latest = useRef(initial.library);
+  const [tab, setTab] = useState<LibraryItem["kind"] | "published">(
+    "interface",
+  );
+  const kind = tab === "component" ? "component" : "interface";
+  const pageState = usePages();
+  const livePage = (id: string) =>
+    pageState.pages?.find((page) => page.mine && page.itemId === id);
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<LibraryItem>();
   const [preview, setPreview] = useState<LibraryItem>();
@@ -53,6 +64,7 @@ export default function InterfaceDesigner({ user }: { user: string }) {
         `orbit:interfaces:v2:${user}`,
         JSON.stringify(validated),
       );
+      latest.current = validated;
       setLibrary(validated);
       return true;
     } catch {
@@ -123,6 +135,30 @@ export default function InterfaceDesigner({ user }: { user: string }) {
     const config = { ...entry.config, title, fields: copyFields(entry.config) };
     save(newItem(entry.kind, config), config);
   }
+  async function remove(entry: LibraryItem) {
+    if (entry.kind === "interface") {
+      // Never leave a page public without its owner noticing.
+      // The page may also have been published from another tab or machine.
+      const pages = await pageState.reload();
+      const page = pages?.find((live) => live.mine && live.itemId === entry.id);
+      try {
+        if (!pages) throw Error("Không kiểm tra được trang đang đăng.");
+        if (page) await post("pages/unpublish", { id: page.id });
+      } catch (error) {
+        msg.error(`Chưa xóa giao diện. ${(error as Error).message}`);
+        return;
+      }
+      if (page) void pageState.reload();
+    }
+    if (
+      persist({
+        version: 2,
+        // Other items may have been saved while the server was answering.
+        items: latest.current.items.filter((other) => other.id !== entry.id),
+      })
+    )
+      msg.success("Đã xóa khỏi danh sách.");
+  }
   const filtered = library.items.filter(
     (entry) =>
       entry.kind === kind &&
@@ -151,11 +187,25 @@ export default function InterfaceDesigner({ user }: { user: string }) {
             (entry) => entry.kind === "component" && entry.id !== editing.id,
           )}
           onBack={() => {
-            setKind(editing.kind);
+            setTab(editing.kind);
             setQuery("");
             setEditing(undefined);
           }}
           onSave={(config) => save(editing, config)}
+          publishControls={
+            editing.kind === "interface"
+              ? (dirty) => (
+                  <PublishControls
+                    item={library.items.find(
+                      (entry) => entry.id === editing.id,
+                    )}
+                    page={livePage(editing.id)}
+                    dirty={dirty}
+                    reload={pageState.reload}
+                  />
+                )
+              : undefined
+          }
           onSaveComponent={(config) =>
             save(newItem("component", config), config)
           }
@@ -166,8 +216,8 @@ export default function InterfaceDesigner({ user }: { user: string }) {
             <div>
               <h3>Thư viện giao diện</h3>
               <p className="interface-help">
-                Quản lý giao diện và component ghép từ widget Ant Design. Dữ
-                liệu lưu theo tài khoản trên trình duyệt này.
+                Bản nháp lưu theo tài khoản trên trình duyệt này. Xuất bản giao
+                diện để gửi link cho khách xem.
               </p>
             </div>
             <Button
@@ -179,9 +229,9 @@ export default function InterfaceDesigner({ user }: { user: string }) {
             </Button>
           </div>
           <Tabs
-            activeKey={kind}
+            activeKey={tab}
             onChange={(key) => {
-              setKind(key as LibraryItem["kind"]);
+              setTab(key as typeof tab);
               setQuery("");
             }}
             items={[
@@ -193,92 +243,115 @@ export default function InterfaceDesigner({ user }: { user: string }) {
                 key: "component",
                 label: `Component của tôi (${library.items.filter((entry) => entry.kind === "component").length})`,
               },
+              {
+                key: "published",
+                label: pageState.pages
+                  ? `Trang đã đăng (${pageState.pages.length})`
+                  : "Trang đã đăng",
+              },
             ]}
           />
-          <Input
-            className="interface-library-search"
-            aria-label="Tìm theo tên"
-            placeholder="Tìm theo tên…"
-            prefix={<SearchOutlined />}
-            allowClear
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          {!filtered.length ? (
-            <Empty
-              description={
-                query
-                  ? "Không tìm thấy kết quả"
-                  : kind === "interface"
-                    ? "Chưa có giao diện. Tạo giao diện đầu tiên để bắt đầu."
-                    : "Chưa có component. Tạo component từ một hoặc nhiều widget Ant Design để dùng lại."
-              }
+          {tab === "published" ? (
+            <PublishedPages
+              state={pageState}
+              drafts={new Set(library.items.map((entry) => entry.id))}
             />
           ) : (
-            <div className="interface-library-grid">
-              {filtered.map((entry) => (
-                <article
-                  className="interface-library-card"
-                  key={entry.id}
-                  aria-label={`${entry.kind === "interface" ? "Giao diện" : "Component"} ${entry.config.title}`}
-                >
-                  <Tag color={kind === "interface" ? "blue" : "purple"}>
-                    {kind === "interface" ? "Giao diện" : "Component"}
-                  </Tag>
-                  <h3>{entry.config.title}</h3>
-                  <p>
-                    {kind === "interface"
-                      ? `${allFields(entry.config).length} trường · ${entry.config.columns} cột`
-                      : `${allFields(entry.config).length} widget`}
-                  </p>
-                  <div className="interface-card-fields">
-                    {allFields(entry.config)
-                      .slice(0, 4)
-                      .map((field) => (
-                        <span key={field.id}>{fieldLabel(field)}</span>
-                      ))}
-                    {allFields(entry.config).length > 4 && (
-                      <span>+{allFields(entry.config).length - 4} trường</span>
-                    )}
-                  </div>
-                  <p className="interface-help">
-                    Cập nhật:{" "}
-                    {new Date(entry.updatedAt).toLocaleString("vi-VN")}
-                  </p>
-                  <Space wrap>
-                    <Button type="primary" onClick={() => setEditing(entry)}>
-                      Thiết kế
-                    </Button>
-                    <Button
-                      onClick={() => setPreview(entry)}
-                      disabled={!entry.config.fields.length}
+            <>
+              <Input
+                className="interface-library-search"
+                aria-label="Tìm theo tên"
+                placeholder="Tìm theo tên…"
+                prefix={<SearchOutlined />}
+                allowClear
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+              {!filtered.length ? (
+                <Empty
+                  description={
+                    query
+                      ? "Không tìm thấy kết quả"
+                      : kind === "interface"
+                        ? "Chưa có giao diện. Tạo giao diện đầu tiên để bắt đầu."
+                        : "Chưa có component. Tạo component từ một hoặc nhiều widget Ant Design để dùng lại."
+                  }
+                />
+              ) : (
+                <div className="interface-library-grid">
+                  {filtered.map((entry) => (
+                    <article
+                      className="interface-library-card"
+                      key={entry.id}
+                      aria-label={`${entry.kind === "interface" ? "Giao diện" : "Component"} ${entry.config.title}`}
                     >
-                      Xem trước
-                    </Button>
-                    <Button onClick={() => duplicate(entry)}>Nhân bản</Button>
-                    <Popconfirm
-                      title={`Xóa ${entry.config.title}?`}
-                      description="Các bản sao đã thêm vào giao diện khác được giữ lại."
-                      okText="Xóa"
-                      cancelText="Hủy"
-                      onConfirm={() => {
-                        if (
-                          persist({
-                            version: 2,
-                            items: library.items.filter(
-                              (other) => other.id !== entry.id,
-                            ),
-                          })
-                        )
-                          msg.success("Đã xóa khỏi danh sách.");
-                      }}
-                    >
-                      <Button danger>Xóa</Button>
-                    </Popconfirm>
-                  </Space>
-                </article>
-              ))}
-            </div>
+                      <Tag color={kind === "interface" ? "blue" : "purple"}>
+                        {kind === "interface" ? "Giao diện" : "Component"}
+                      </Tag>
+                      <h3>{entry.config.title}</h3>
+                      <p>
+                        {kind === "interface"
+                          ? `${allFields(entry.config).length} trường · ${entry.config.columns} cột`
+                          : `${allFields(entry.config).length} widget`}
+                      </p>
+                      <div className="interface-card-fields">
+                        {allFields(entry.config)
+                          .slice(0, 4)
+                          .map((field) => (
+                            <span key={field.id}>{fieldLabel(field)}</span>
+                          ))}
+                        {allFields(entry.config).length > 4 && (
+                          <span>
+                            +{allFields(entry.config).length - 4} trường
+                          </span>
+                        )}
+                      </div>
+                      <p className="interface-help">
+                        Cập nhật:{" "}
+                        {new Date(entry.updatedAt).toLocaleString("vi-VN")}
+                      </p>
+                      <Space wrap>
+                        <Button
+                          type="primary"
+                          onClick={() => setEditing(entry)}
+                        >
+                          Thiết kế
+                        </Button>
+                        <Button
+                          onClick={() => setPreview(entry)}
+                          disabled={!entry.config.fields.length}
+                        >
+                          Xem trước
+                        </Button>
+                        <Button onClick={() => duplicate(entry)}>
+                          Nhân bản
+                        </Button>
+                        <Popconfirm
+                          title={`Xóa ${entry.config.title}?`}
+                          description={
+                            livePage(entry.id)
+                              ? "Giao diện này đang đăng. Trang khách sẽ ngừng ngay."
+                              : "Các bản sao đã thêm vào giao diện khác được giữ lại."
+                          }
+                          okText="Xóa"
+                          cancelText="Hủy"
+                          onConfirm={() => remove(entry)}
+                        >
+                          <Button danger>Xóa</Button>
+                        </Popconfirm>
+                      </Space>
+                      {entry.kind === "interface" && (
+                        <PublishControls
+                          item={entry}
+                          page={livePage(entry.id)}
+                          reload={pageState.reload}
+                        />
+                      )}
+                    </article>
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </>
       )}

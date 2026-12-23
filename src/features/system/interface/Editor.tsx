@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -238,7 +238,9 @@ export default function InterfaceEditor({
   onSave,
   onBack,
   onSaveComponent,
+  publishControls,
 }: {
+  publishControls?: (dirty: boolean) => ReactNode;
   item: LibraryItem;
   savedInitially: boolean;
   templates: LibraryItem[];
@@ -503,6 +505,7 @@ export default function InterfaceEditor({
           }}
         />
       </div>
+      {publishControls?.(dirty)}
       <p className="interface-help">
         {item.kind === "component"
           ? "Kéo các widget Ant Design vào component hoặc bấm + để thêm. Kéo góc widget để đổi chiều rộng và chiều cao, rồi lưu để dùng lại."
@@ -527,7 +530,7 @@ export default function InterfaceEditor({
         }
       >
         <div className="interface-workspace">
-          <aside className="interface-panel">
+          <aside className="interface-panel interface-palette">
             {(
               [
                 ["Nội dung", Object.keys(contentKinds)],

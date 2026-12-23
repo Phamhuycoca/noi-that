@@ -208,7 +208,9 @@ it("reports an unsafe link and keeps the last good one", () => {
 it("uploads a picture without losing edits made meanwhile", async () => {
   const calls: string[] = [];
   let finish: (response: unknown) => void = () => {};
-  vi.stubGlobal("fetch", (url: string) => {
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url === "/api/pages/list")
+      return { ok: true, status: 200, json: async () => ({ pages: [] }) };
     calls.push(url);
     return new Promise((resolve) => (finish = resolve));
   });
@@ -241,7 +243,7 @@ it("explains a refused picture", async () => {
     },
   });
   await screen.findByText("Chỉ nhận ảnh JPEG, PNG hoặc WebP, tối đa 5 MB.");
-  expect(fetch).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalledWith("/api/images", expect.anything());
 });
 
 it("edits content inside one block without touching its twin", () => {
