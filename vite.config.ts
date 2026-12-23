@@ -1,3 +1,4 @@
+import { designableAlias } from "./designable.alias.ts";
 import { defineConfig, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react";
 import { DatabaseSync, backup } from "node:sqlite";
@@ -386,6 +387,7 @@ function setup({ middlewares }: Pick<ViteDevServer, "middlewares">) {
   });
 }
 export default defineConfig({
+  resolve: { alias: designableAlias },
   server: {
     fs: {
       deny: [

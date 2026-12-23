@@ -193,6 +193,11 @@ try {
   const outside = await browser.newContext();
   const visitor = watch(await outside.newPage());
   const calls = [];
+  const scripts = [];
+  visitor.on("response", (response) => {
+    if (response.url().endsWith(".js"))
+      scripts.push(response.text().catch(() => ""));
+  });
   visitor.on("request", (request) => {
     const { pathname } = new URL(request.url());
     if (pathname.startsWith("/api/")) calls.push(pathname);
@@ -300,6 +305,12 @@ try {
   const stopped = await slide();
   await visitor.waitForTimeout(4000);
   assert.equal(await slide(), stopped, "the gallery kept moving");
+  const loaded = await Promise.all(scripts);
+  assert.ok(loaded.some((text) => text.length > 1000));
+  assert.ok(
+    loaded.every((text) => !text.includes("data-designer-node-id")),
+    "customers load the designer",
+  );
   console.log("Customer view on desktop and mobile OK");
 
   await page

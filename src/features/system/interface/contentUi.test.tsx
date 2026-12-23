@@ -151,8 +151,8 @@ it("offers form checking only when there is something to fill in", () => {
 
 it("lists content and input widgets separately and adds every content widget", () => {
   openInterface("palette");
-  expect(screen.getByRole("heading", { name: "Nội dung" })).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "Nhập liệu" })).toBeTruthy();
+  expect(screen.getByText("Nội dung")).toBeTruthy();
+  expect(screen.getByText("Nhập liệu")).toBeTruthy();
   for (const name of Object.values(contentKinds))
     fireEvent.click(screen.getByRole("button", { name: `Thêm ${name}` }));
   expect(saved("palette").fields.map((field) => field.kind)).toEqual(

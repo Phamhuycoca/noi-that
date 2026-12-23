@@ -38,32 +38,6 @@
   outline: 2px solid #5146e5;
   outline-offset: 3px;
 }
-.interface-drag-overlay {
-  padding: 12px;
-  border-color: #5146e5;
-  box-shadow: 0 6px 20px #0002;
-}
-.interface-basic-controls {
-  max-height: min(240px, 28vh);
-  overflow-y: auto;
-  padding: 2px;
-  margin-bottom: 16px;
-}
-.interface-palette-item .interface-drag {
-  text-align: left;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.interface-field-sample {
-  background: white;
-}
-.interface-control-description {
-  display: block;
-  color: #64748b;
-  font-size: 11px;
-  margin-top: 3px;
-}
 .interface-library-heading {
   display: flex;
   justify-content: space-between;
@@ -112,7 +86,6 @@
 }
 .interface-toolbar,
 .interface-canvas-heading,
-.interface-field-bar,
 .interface-setting-row {
   display: flex;
   align-items: center;
@@ -127,166 +100,196 @@
   font-size: 13px;
   line-height: 1.6;
 }
-.interface-workspace {
-  display: grid;
-  grid-template-columns: 220px minmax(280px, 1fr) 260px;
-  gap: 16px;
-  align-items: start;
-}
-.interface-panel,
-.interface-design-panel {
-  background: #fff;
+/* The Designable screen, inside the admin page instead of over all of it. */
+.interface-studio.dn-main-panel.root {
+  position: relative;
+  height: max(560px, calc(100dvh - 110px));
+  margin-top: 12px;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
-  padding: 16px;
-  min-width: 0;
+  background: #fff;
 }
-.interface-panel h3,
-.interface-canvas-heading h3 {
+.interface-designer .dn-app {
+  --dn-brand-color: #5146e5;
+  --dn-brand-hovering: #7068ee;
+  --dn-brand-dragging: #5146e533;
+  --dn-brand-dropping: #5146e54d;
+  --dn-brand-moving: #5146e5a6;
+  --dn-panel-border-color: #e2e8f0;
+}
+.interface-studio .dn-composite-panel-tabs-content {
+  width: 248px;
+  box-sizing: border-box;
+}
+.interface-studio .dn-settings-panel {
+  width: 280px;
+  box-sizing: border-box;
+}
+.interface-studio .dn-composite-panel-tabs-header-title,
+.interface-studio .dn-settings-panel-header-title {
   font-size: 15px;
-  margin: 0 0 16px;
+  font-weight: 600;
 }
-/* Stays beside the canvas, so a drag never starts with the target off screen. */
-.interface-palette {
-  position: sticky;
-  top: 12px;
-  max-height: calc(100vh - 24px);
+.interface-studio .dn-composite-panel-tabs-body {
   overflow-y: auto;
 }
-.interface-palette-item {
+.interface-tab {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 8px 4px;
-  margin-bottom: 10px;
-  background: white;
-  position: relative;
-  z-index: 2;
-}
-.interface-drag {
+  padding: 4px;
   border: 0;
   background: transparent;
-  cursor: grab;
-  touch-action: none;
-  color: #475569;
-  padding: 4px;
-  font: inherit;
-  font-size: 13px;
-}
-.interface-drag:focus-visible,
-.interface-field-title:focus-visible,
-.interface-field-sample:focus-visible {
-  outline: 2px solid #5146e5;
-  outline-offset: 2px;
-}
-.interface-canvas {
-  display: grid;
-  align-content: start;
-  gap: 12px;
-  min-height: 420px;
-  padding: 14px;
-  background: #f8fafc;
-  border: 2px dashed #cbd5e1;
-  border-radius: 10px;
-}
-.interface-canvas.is-over {
-  border-color: #5146e5;
-}
-.interface-field {
-  position: relative;
-  padding: 10px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #fff;
-  min-width: 0;
-}
-.interface-field.is-selected {
-  border-color: #5146e5;
-  box-shadow: 0 0 0 1px #5146e5;
-}
-.interface-block {
-  background: #f5f3ff;
-}
-.interface-block-body {
-  margin: 10px 0;
-  padding: 10px;
-  border-radius: 6px;
-  background: #fff;
+  color: inherit;
+  font-size: 20px;
   cursor: pointer;
 }
+.interface-stage {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  outline: none;
+}
+.interface-stage .dn-workspace-panel {
+  min-width: 0;
+  background: #f1f5f9;
+}
+.interface-stage .dn-pc-simulator {
+  background: transparent;
+}
+.interface-stage .dn-viewport {
+  padding: 26px 16px 16px;
+}
+.interface-canvas-heading {
+  padding: 8px 12px;
+}
+.interface-canvas-heading h3,
+.interface-settings h3 {
+  margin: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+/* Covers our own hint for an empty page. */
+.interface-stage .dn-empty,
+/* The eye only hides a widget here, not on the page customers see. */
+.interface-studio .dn-outline-tree-node-hidden-icon {
+  display: none !important;
+}
+.interface-palette .dn-resource.expand .dn-resource-content {
+  grid-template-columns: 1fr 1fr;
+}
+.interface-palette .dn-resource-item-remain {
+  display: none;
+}
+.interface-palette > .interface-help {
+  padding: 12px;
+  margin: 0;
+}
+.interface-palette-item {
+  position: relative;
+  min-width: 0;
+  background: #fff;
+}
+.interface-drag {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 68px;
+  padding: 10px 6px;
+  border: 0;
+  background: transparent;
+  color: #475569;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: grab;
+}
+.interface-drag .anticon {
+  font-size: 18px;
+}
+.interface-drag small {
+  color: #64748b;
+  font-size: 11px;
+}
+.interface-drag:hover {
+  color: #5146e5;
+}
+.interface-palette-item > .ant-btn {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+}
+.interface-field-sample:focus-visible,
 .interface-block-body:focus-visible {
   outline: 2px solid #5146e5;
   outline-offset: 2px;
 }
-.interface-form-grid.interface-block-grid {
-  row-gap: 12px;
-  pointer-events: none;
+.interface-canvas {
+  min-height: 420px;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
 }
-.interface-block-heading {
-  margin: 0 0 12px;
-  font-size: 15px;
-  overflow-wrap: anywhere;
+.interface-canvas-grid {
+  display: grid;
+  align-content: start;
+  gap: 20px;
 }
-.interface-block-label {
-  margin-bottom: 6px;
-  font-size: 13px;
-  overflow-wrap: anywhere;
+.interface-field {
+  position: relative;
+  min-width: 0;
 }
-.interface-field-bar {
-  gap: 2px;
-  flex-wrap: wrap;
+/* Only the widget at hand shows its handle; the rest looks like the page. */
+.interface-field:not(.is-selected, :hover, :focus-within)
+  > .interface-resize-handle {
+  opacity: 0;
 }
-.interface-field-title {
-  flex: 1;
-  min-width: 60px;
-  background: transparent;
-  border: 0;
-  text-align: left;
-  cursor: pointer;
-  font: inherit;
-  overflow-wrap: anywhere;
-}
-.interface-field-sample {
-  display: block;
-  width: 100%;
-  margin: 10px 0;
-  padding: 8px 10px;
-  color: #94a3b8;
-  border: 1px solid #d9d9d9;
-  border-radius: 6px;
-  background: #fafafa;
-  text-align: left;
+.interface-field-sample,
+.interface-block-body {
   cursor: pointer;
 }
 /* Controls must follow the pointer while being resized. */
 .interface-field-sample * {
   transition: none !important;
 }
-.interface-field-sample.sample-TextArea {
-  min-height: 70px;
+.interface-form-grid.interface-block-grid {
+  row-gap: 20px;
+  pointer-events: none;
 }
-.interface-field small {
-  display: block;
-  color: #64748b;
-  font-size: 11px;
+.interface-block-heading {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
   overflow-wrap: anywhere;
+}
+.interface-block-label {
+  margin-bottom: 8px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.interface-item-bar {
+  display: flex;
+  gap: 6px;
 }
 .interface-required {
   color: #dc2626;
 }
 .interface-empty {
-  grid-column: 1 / -1;
   padding: 90px 0;
 }
 .interface-settings {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding: 14px;
 }
-.interface-settings h3 {
-  margin: 6px 0;
+.interface-settings h3:not(:first-child) {
+  margin-top: 14px;
 }
 .interface-settings label {
   font-size: 13px;
@@ -305,10 +308,6 @@
 /* Content widgets have no such control: their cell grows instead. */
 .interface-form-cell.has-frame:not(:has(> .ant-formily-item)) {
   min-height: calc(var(--interface-frame) + 20px);
-}
-.interface-field-sample.is-content {
-  background: #fff;
-  color: inherit;
 }
 .interface-publish {
   margin-top: 12px;
@@ -418,19 +417,37 @@
   overflow: auto;
   font-size: 12px;
 }
-@media (max-width: 1250px) {
-  .interface-workspace {
-    grid-template-columns: 180px minmax(260px, 1fr);
+@media (max-width: 1400px) {
+  .interface-studio .dn-composite-panel-tabs-content {
+    width: 200px;
   }
-  .interface-settings {
-    grid-column: 1 / -1;
+  .interface-studio .dn-settings-panel {
+    width: 240px;
+  }
+}
+@media (max-width: 1000px) {
+  .interface-studio.dn-main-panel.root {
+    flex-direction: column;
+    height: auto;
+    overflow: visible;
+  }
+  .interface-stage {
+    flex: none;
+    height: 70dvh;
+  }
+  .interface-studio .dn-composite-panel-tabs-content {
+    flex: 1;
+    width: auto;
+    height: 280px;
+  }
+  .interface-studio .dn-settings-panel {
+    width: 100%;
+    height: auto;
+    border-left: 0;
+    border-top: 1px solid #e2e8f0;
   }
 }
 @media (max-width: 700px) {
-  .interface-palette {
-    position: static;
-    max-height: none;
-  }
   .interface-field,
   .interface-form-grid > div {
     grid-column: 1 / -1 !important;
@@ -439,10 +456,7 @@
   .interface-resize-handle.interface-field-corner {
     display: none;
   }
-  .interface-workspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .interface-canvas,
+  .interface-canvas-grid,
   .interface-form-grid {
     grid-template-columns: minmax(0, 1fr) !important;
   }

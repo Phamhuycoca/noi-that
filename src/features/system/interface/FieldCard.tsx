@@ -1,10 +1,7 @@
-import { useRef, useState } from "react";
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { useRef, useState, type HTMLAttributes } from "react";
 import {
   fieldLabel,
   isContent,
-  kindName,
   fieldSpan,
   frameHeight,
   MAX_HEIGHT,
@@ -15,9 +12,10 @@ import {
 } from "./model";
 import { IMAGE_HEIGHT } from "./ContentView";
 import { ControlPreview } from "./ControlPreview";
+import { FieldLabel } from "./FieldLabel";
 import { ResizeHandle, type Size } from "./ResizeHandle";
-import { CardBar, type CardActions } from "./CardBar";
 import { columnPixels } from "./columnPixels";
+import { onActivate } from "./onActivate";
 
 type SizeChange = { columnSpan?: number; height?: number };
 // Dragging one direction must not freeze the other at its measured value.
@@ -28,72 +26,42 @@ const changed = (size: Size, start: Size): SizeChange => ({
 
 export function FieldCard({
   field,
-  selected,
+  node,
   columns,
+  selected,
+  select,
   resize,
-  ...actions
 }: {
   field: DesignerField;
-  selected: boolean;
+  // Marks the element as a node for Designable.
+  node: HTMLAttributes<HTMLDivElement>;
   columns: number;
+  selected: boolean;
+  select: () => void;
   resize: (change: SizeChange) => void;
-} & CardActions) {
-  const { select } = actions;
+}) {
   const label = fieldLabel(field);
   const cardRef = useRef<HTMLDivElement>(null);
   const controlRef = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<SizeChange>();
   const span = draft?.columnSpan ?? fieldSpan(field, columns);
   const shown = { ...field, height: draft?.height ?? field.height };
-  const {
-    setNodeRef,
-    attributes,
-    listeners,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: field.id });
   return (
     <div
-      ref={(node) => {
-        setNodeRef(node);
-        cardRef.current = node;
-      }}
+      {...node}
+      ref={cardRef}
       className={`interface-field ${selected ? "is-selected" : ""}`}
-      style={{
-        // Cards differ in size; scaling them to fit each other distorts them.
-        transform: CSS.Translate.toString(transform),
-        transition,
-        opacity: isDragging ? 0.45 : 1,
-        gridColumn: `span ${span}`,
-      }}
+      style={{ gridColumn: `span ${span}` }}
     >
-      <CardBar
-        name={label}
-        title={
-          <>
-            {!isContent(field) && field.required && (
-              <span className="interface-required">* </span>
-            )}
-            {label}
-          </>
-        }
-        drag={{ ...attributes, ...listeners }}
-        {...actions}
-      />
       <div
         className={`interface-field-sample sample-${field.kind} ${isContent(field) ? "is-content" : ""}`}
         role="button"
         tabIndex={0}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            select();
-          }
-        }}
+        onKeyDown={onActivate(select)}
         onClick={select}
         aria-label={`Cấu hình ${label}`}
       >
+        {!isContent(field) && <FieldLabel field={field} />}
         <div
           ref={controlRef}
           inert
@@ -102,10 +70,6 @@ export function FieldCard({
           <ControlPreview field={shown} />
         </div>
       </div>
-      <small>
-        {kindName(field.kind)}
-        {!isContent(field) && ` · ${field.name}`}
-      </small>
       <ResizeHandle
         className="interface-field-corner"
         label={`Đổi kích thước ${label}`}

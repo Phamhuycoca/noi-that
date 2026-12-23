@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { Button, Input, Select, Switch } from "antd";
+import { LoadingOutlined } from "@ant-design/icons";
 import {
   limits,
   LONG_TEXT,
@@ -257,7 +258,12 @@ function ImageRow({
       <label htmlFor={id} hidden>
         Chọn tệp ảnh{suffix}
       </label>
-      <Button loading={busy} onClick={() => input.current?.click()}>
+      <Button
+        // After a quick upload antd can leave the shrunken spinner behind;
+        // unhidden, it would stay part of the button's spoken name.
+        loading={busy && { icon: <LoadingOutlined spin aria-hidden /> }}
+        onClick={() => input.current?.click()}
+      >
         {shot.image ? "Đổi ảnh" : "Tải ảnh lên"}
         {suffix}
       </Button>

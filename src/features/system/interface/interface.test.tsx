@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+import { StrictMode } from "react";
 import { afterEach, expect, it } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -8,6 +10,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { TreeNode } from "@designable-next/core";
 import InterfaceDesigner from "./index";
 import { Renderer } from "./Renderer";
 import { newItem, toBlock } from "./library";
@@ -232,6 +235,9 @@ it("saves a component made of several widgets", () => {
   );
   expect(screen.getAllByRole("button", { name: /^Cấu hình / })).toHaveLength(2);
   fireEvent.click(
+    screen.getByRole("button", { name: "Cấu hình Ô nhập văn bản" }),
+  );
+  fireEvent.click(
     screen.getByRole("button", { name: "Nhân bản Ô nhập văn bản" }),
   );
   const config = saveComponent("several");
@@ -375,6 +381,7 @@ it("removes, restores and duplicates a whole block", () => {
   expect(blocks()).toHaveLength(0);
   fireEvent.click(screen.getByRole("button", { name: "Hoàn tác" }));
   expect(blocks()).toHaveLength(1);
+  fireEvent.click(blocks()[0]);
   fireEvent.click(
     screen.getByRole("button", { name: "Nhân bản khối Khách hàng" }),
   );
@@ -507,4 +514,148 @@ it("calls the parts of a component widgets", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Thêm Ô nhập văn bản" }));
   fireEvent.click(screen.getByRole("button", { name: "Xóa tất cả" }));
   await screen.findByText("Xóa tất cả widget?");
+});
+
+it("opens while developing, where React runs every effect twice", async () => {
+  render(
+    <StrictMode>
+      <InterfaceDesigner user="strict" />
+    </StrictMode>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Tạo giao diện" }));
+  fireEvent.click(screen.getByRole("button", { name: "Thêm Ô nhập văn bản" }));
+  fireEvent.click(screen.getByRole("button", { name: "Hoàn tác" }));
+  await screen.findByText("Kéo widget hoặc component vào đây để bắt đầu");
+});
+
+const names = () =>
+  screen
+    .queryAllByRole("button", { name: /^Cấu hình / })
+    .map((element) => element.getAttribute("aria-label")!.slice(9));
+
+it("edits the design with the keyboard, but only on the canvas", () => {
+  openInterface("keys");
+  for (const name of ["Ô nhập văn bản", "Ô nhập số"])
+    fireEvent.click(screen.getByRole("button", { name: `Thêm ${name}` }));
+  const press = (key: string, more = {}) =>
+    fireEvent.keyDown(
+      screen.queryByRole("button", { name: "Cấu hình Ô nhập số" }) ??
+        document.activeElement!,
+      { key, ...more },
+    );
+  press("ArrowUp", { altKey: true });
+  expect(names()).toEqual(["Ô nhập số", "Ô nhập văn bản"]);
+  press("ArrowDown", { altKey: true });
+  press("d", { ctrlKey: true });
+  expect(names()).toEqual([
+    "Ô nhập văn bản",
+    "Ô nhập số",
+    "Ô nhập số (bản sao)",
+  ]);
+  press("Delete");
+  expect(names()).toEqual(["Ô nhập văn bản", "Ô nhập số"]);
+  press("Delete");
+  expect(names()).toEqual(["Ô nhập văn bản"]);
+  // The focus moved to the canvas, so undo still works.
+  press("z", { ctrlKey: true });
+  expect(names()).toEqual(["Ô nhập văn bản", "Ô nhập số"]);
+  press("y", { ctrlKey: true });
+  expect(names()).toEqual(["Ô nhập văn bản"]);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Cấu hình Ô nhập văn bản" }),
+  );
+  fireEvent.keyDown(screen.getByLabelText("Nhãn hiển thị"), {
+    key: "Backspace",
+  });
+  expect(names()).toEqual(["Ô nhập văn bản"]);
+});
+
+it("shows the structure and selects from it", async () => {
+  openInterface("outline");
+  for (const name of ["Ô nhập văn bản", "Ô nhập số"])
+    fireEvent.click(screen.getByRole("button", { name: `Thêm ${name}` }));
+  fireEvent.click(screen.getByRole("button", { name: "Cấu trúc trang" }));
+  const entries = [
+    ...document.querySelectorAll("[data-designer-outline-node-id]"),
+  ];
+  expect(entries.map((element) => element.textContent)).toEqual([
+    "PhiếuÔ nhập văn bảnÔ nhập số",
+    "Ô nhập văn bản",
+    "Ô nhập số",
+  ]);
+  fireEvent.click(entries[1]);
+  await waitFor(() =>
+    expect(screen.getByLabelText<HTMLInputElement>("Nhãn hiển thị").value).toBe(
+      "Ô nhập văn bản",
+    ),
+  );
+});
+
+// jsdom has no layout to drag in, so these do what Designable does on a drop.
+const nodeOf = (element: Element, attribute: string) =>
+  TreeNode.findById(
+    element.closest(`[${attribute}]`)!.getAttribute(attribute)!,
+  )!;
+const canvasNode = (name: string) =>
+  nodeOf(
+    screen.getByRole("button", { name: `Cấu hình ${name}` }),
+    "data-designer-node-id",
+  );
+function dropBefore(name: string, source: string) {
+  const dragged = nodeOf(
+    screen.getByRole("button", { name: `Kéo ${source}` }),
+    "data-designer-source-id",
+  );
+  act(() => {
+    const target = canvasNode(name);
+    const dropped = target.insertBefore(
+      ...TreeNode.filterDroppable(
+        TreeNode.filterDraggable([dragged]),
+        target.parent!,
+      ),
+    );
+    target.operation!.selection.batchSafeSelect(dropped);
+  });
+}
+
+it("drops widgets and components where they are released and selects them", () => {
+  openInterface("drop");
+  fireEvent.click(screen.getByRole("button", { name: "Thêm Ô nhập văn bản" }));
+  dropBefore("Ô nhập văn bản", "Ô nhập số");
+  expect(names()).toEqual(["Ô nhập số", "Ô nhập văn bản"]);
+  expect(screen.getByLabelText<HTMLInputElement>("Nhãn hiển thị").value).toBe(
+    "Ô nhập số",
+  );
+  dropBefore("Ô nhập văn bản", "component Khách hàng");
+  expect(names()).toEqual(["Ô nhập số", "khối Khách hàng", "Ô nhập văn bản"]);
+  expect(screen.getByLabelText("Tên khối (hiện trên biểu mẫu)")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Hoàn tác" }));
+  fireEvent.click(screen.getByRole("button", { name: "Hoàn tác" }));
+  expect(names()).toEqual(["Ô nhập văn bản"]);
+  fireEvent.click(screen.getByRole("button", { name: "Làm lại" }));
+  expect(names()).toEqual(["Ô nhập số", "Ô nhập văn bản"]);
+  expect(saveInterface("drop").fields).toHaveLength(2);
+});
+
+it("puts the tree back when a dropped component does not fit", async () => {
+  openInterface("drop-limit", {
+    fields: Array.from({ length: 99 }, (_, index) => ({
+      ...makeField("Switch"),
+      title: `Công tắc ${index}`,
+    })),
+  });
+  dropBefore("Công tắc 0", "component Khách hàng");
+  await screen.findByText("Mỗi giao diện tối đa 100 trường.");
+  expect(blocks()).toHaveLength(0);
+  expect(canvasNode("Công tắc 0").parent!.children).toHaveLength(99);
+}, 60000);
+
+it("selects the copy made with the button on the selection frame", () => {
+  openInterface("frame-copy");
+  fireEvent.click(screen.getByRole("button", { name: "Thêm Ô nhập văn bản" }));
+  act(() => TreeNode.clone([canvasNode("Ô nhập văn bản")]));
+  expect(names()).toEqual(["Ô nhập văn bản", "Ô nhập văn bản (bản sao)"]);
+  expect(screen.getByLabelText<HTMLInputElement>("Nhãn hiển thị").value).toBe(
+    "Ô nhập văn bản (bản sao)",
+  );
 });

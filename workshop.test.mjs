@@ -212,11 +212,16 @@ try {
     .getByRole("button", { name: "Cấu hình Ô nhập số", exact: true })
     .waitFor();
   await page
-    .getByRole("button", { name: "Di chuyển Ô nhập số", exact: true })
+    .getByRole("button", { name: "Cấu hình Ô nhập số", exact: true })
     .focus();
-  await page.keyboard.press("Space");
-  await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("Space");
+  await page.keyboard.press("Alt+ArrowUp");
+  const order = () =>
+    page
+      .locator(".interface-canvas [aria-label^='Cấu hình ']")
+      .evaluateAll((items) =>
+        items.map((item) => item.getAttribute("aria-label").slice(9)),
+      );
+  assert.deepEqual(await order(), ["Ô nhập số", "Tên khách hàng"]);
   await page.getByRole("button", { name: "Lưu cấu hình", exact: true }).click();
   await page.reload();
   await page.getByRole("button", { name: "Thiết kế", exact: true }).click();
@@ -448,25 +453,28 @@ try {
     .getByRole("button", { name: "Thêm Ô nhập văn bản", exact: true })
     .click();
   const mover = page.getByRole("button", {
-    name: "Di chuyển Ô nhập văn bản",
+    name: "Cấu hình Ô nhập văn bản",
     exact: true,
   });
   await mover.scrollIntoViewIfNeeded();
   const from = center(await mover.boundingBox());
   const over = center(await placed.boundingBox());
+  // Escape gives up the move; without it the field lands before the block.
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.mouse.move(over.x, over.y, { steps: 20 });
-  const transforms = await page
-    .locator(".interface-field")
-    .evaluateAll((cards) => cards.map((element) => element.style.transform));
   await page.keyboard.press("Escape");
   await page.mouse.up();
-  assert.ok(transforms.some((value) => value.includes("translate")));
-  assert.ok(
-    transforms.every((value) => !value.includes("scale")),
-    `cards were stretched while reordering: ${transforms}`,
-  );
+  const block = "khối Thông tin giao";
+  assert.deepEqual(await order(), [block, "Ô nhập văn bản"]);
+  const top = await placed.boundingBox();
+  await drag(center(await mover.boundingBox()), {
+    x: top.x + top.width / 2,
+    y: top.y + 8,
+  });
+  assert.deepEqual(await order(), ["Ô nhập văn bản", block]);
+  await page.getByRole("button", { name: "Hoàn tác", exact: true }).click();
+  assert.deepEqual(await order(), [block, "Ô nhập văn bản"]);
   await page.getByRole("button", { name: "Lưu cấu hình", exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   await placed.waitFor();
