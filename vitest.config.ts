@@ -4,7 +4,10 @@ export default defineConfig({
   plugins: [react()],
   test: {
     testTimeout: 30000,
-    include: ["src/features/engineering/planner/**/*.test.{ts,tsx}"],
+    include: [
+      "src/features/engineering/planner/**/*.test.{ts,tsx}",
+      "src/features/system/interface/**/*.test.{ts,tsx}",
+    ],
     setupFiles: ["src/features/engineering/planner/test/setup.ts"],
   },
 });
