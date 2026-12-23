@@ -4,9 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "test:interface": "vitest run src/features/system/interface --maxWorkers=3",
+    "test:interface": "vitest run src/features/system/interface src/features/public server --maxWorkers=3",
     "test:planner": "vitest run --maxWorkers=3",
-    "test": "npm run build && node workshop.test.mjs",
+    "test": "npm run build && node workshop.test.mjs && node pages.test.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",

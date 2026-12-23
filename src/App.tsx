@@ -2,6 +2,7 @@
 import type { State } from "./model";
 import { useEffect, useState } from "react";
 import { ConfigProvider } from "antd";
+import { theme } from "./theme";
 export function App() {
   const [session, setSession] = useState<State | null>();
   useEffect(() => {
@@ -32,15 +33,7 @@ export function App() {
     };
   }, [session]);
   return (
-    <ConfigProvider
-      theme={{
-        token: {
-          colorPrimary: "#5146e5",
-          borderRadius: 9,
-          fontFamily: "Segoe UI, Arial, sans-serif",
-        },
-      }}
-    >
+    <ConfigProvider theme={theme}>
       {session !== undefined && (
         <AppRoutes session={session} update={setSession} />
       )}

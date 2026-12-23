@@ -182,9 +182,12 @@ try {
   await page
     .getByLabel("Nhãn hiển thị", { exact: true })
     .fill("Tên khách hàng");
-  const palette = await page
-    .getByRole("button", { name: "Kéo Ô nhập số", exact: true })
-    .boundingBox();
+  const paletteHandle = page.getByRole("button", {
+    name: "Kéo Ô nhập số",
+    exact: true,
+  });
+  await paletteHandle.scrollIntoViewIfNeeded();
+  const palette = await paletteHandle.boundingBox();
   const canvas = await page.locator(".interface-canvas").boundingBox();
   await page.mouse.move(
     palette.x + palette.width / 2,
@@ -256,9 +259,12 @@ try {
   await page
     .getByLabel("Tên biểu mẫu", { exact: true })
     .fill("Giao diện tái sử dụng");
-  const customPalette = await page
-    .getByRole("button", { name: "Kéo component Khối khách hàng", exact: true })
-    .boundingBox();
+  const customPaletteHandle = page.getByRole("button", {
+    name: "Kéo component Khối khách hàng",
+    exact: true,
+  });
+  await customPaletteHandle.scrollIntoViewIfNeeded();
+  const customPalette = await customPaletteHandle.boundingBox();
   const newCanvas = await page.locator(".interface-canvas").boundingBox();
   await page.mouse.move(
     customPalette.x + customPalette.width / 2,
@@ -346,11 +352,11 @@ try {
   const corner = page.getByRole("button", {
     name: "Đổi kích thước Ô nhập văn bản",
   });
-  await corner.scrollIntoViewIfNeeded();
-  const level = center(await corner.boundingBox());
   await page
     .getByRole("button", { name: "Cấu hình Ô nhập văn bản", exact: true })
     .click();
+  await corner.scrollIntoViewIfNeeded();
+  const level = center(await corner.boundingBox());
   // A hand never drags perfectly level; the height must stay automatic.
   await drag(level, { x: level.x + 100, y: level.y + 3 });
   assert.ok((await card.boundingBox()).width > cardBefore.width + 40);
@@ -362,6 +368,7 @@ try {
     "a width drag froze the height",
   );
   await page.getByRole("button", { name: "Hoàn tác", exact: true }).click();
+  await corner.scrollIntoViewIfNeeded();
   const grip = center(await corner.boundingBox());
   await drag(grip, { x: grip.x + 100, y: grip.y + 60 });
   const after = await control.boundingBox();
@@ -418,6 +425,7 @@ try {
   });
   await template.scrollIntoViewIfNeeded();
   const target = await page.locator(".interface-canvas").boundingBox();
+  assert.ok(target.y + 100 > 0, "the canvas scrolled away from the palette");
   await drag(center(await template.boundingBox()), {
     x: target.x + target.width / 2,
     y: target.y + 100,

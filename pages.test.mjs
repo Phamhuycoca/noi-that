@@ -1,0 +1,267 @@
+// Builds, publishes and views a customer page in Chrome. Run after `npm run build`.
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { preview } from "vite";
+import { chromium } from "playwright-core";
+process.env.ADMIN_PASSWORD = randomUUID();
+process.env.ORBIT_TEST = "1";
+const shots = process.env.ORBIT_SHOTS;
+const server = await preview({ preview: { host: "127.0.0.1", port: 4293 } });
+const origin = server.resolvedUrls.local[0].slice(0, -1);
+let browser;
+function client() {
+  let cookie = "";
+  return async (path, body, status = 200) => {
+    const res = await fetch(origin + "/api/" + path, {
+      method: body ? "POST" : "GET",
+      headers: { cookie, origin, "content-type": "application/json" },
+      body: body && JSON.stringify(body),
+    });
+    if (res.headers.has("set-cookie"))
+      cookie = res.headers.get("set-cookie").split(";")[0];
+    assert.equal(res.status, status, path);
+    return res.json();
+  };
+}
+try {
+  const guest = client();
+  for (const path of [
+    "images",
+    "pages/list",
+    "pages/publish",
+    "pages/unpublish",
+  ])
+    await guest(path, {}, 401);
+  await guest("public/page/" + "0".repeat(32), null, 404);
+  await guest("public/page/" + "0".repeat(32), {}, 405);
+
+  const admin = client();
+  const password = process.env.ADMIN_PASSWORD;
+  let { version } = await admin("login", { username: "admin", password });
+  version = (
+    await admin("save", {
+      version,
+      changes: [
+        {
+          kind: "account",
+          name: "store",
+          role: "Thủ kho",
+          password,
+          status: "Hoạt động",
+          date: "2026-01-01",
+        },
+      ],
+    })
+  ).version;
+  const store = client();
+  await store("login", { username: "store", password });
+  for (const path of [
+    "images",
+    "pages/list",
+    "pages/publish",
+    "pages/unpublish",
+  ])
+    await store(path, {}, 403);
+  console.log("Page permissions OK");
+
+  browser = await chromium.launch({ channel: "chrome", headless: true });
+  const errors = [];
+  const watch = (page) => {
+    page.setDefaultTimeout(7000);
+    page.on("pageerror", (error) => errors.push(error.message));
+    return page;
+  };
+  const page = watch(
+    await browser.newPage({ viewport: { width: 1600, height: 950 } }),
+  );
+  const button = (name, scope = page) =>
+    scope.getByRole("button", { name, exact: true });
+  await page.goto(origin + "/admin/system/interface-designer");
+  await page.locator("#username").fill("admin");
+  await page.locator("#password").fill(password);
+  await page.locator("button[type=submit]").click();
+  await button("Tạo giao diện").click();
+  await page.getByLabel("Tên biểu mẫu", { exact: true }).fill("Tủ bếp gỗ sồi");
+
+  // Drag the heading in; the rest is added with +.
+  const handle = button("Kéo Tiêu đề");
+  await handle.scrollIntoViewIfNeeded();
+  const from = await handle.boundingBox();
+  const to = await page.locator(".interface-canvas").boundingBox();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, to.y + 60, { steps: 20 });
+  await page.mouse.up();
+  await page
+    .getByLabel("Nội dung chữ", { exact: true })
+    .fill("Tủ bếp gỗ sồi trọn gói");
+  await button("Thêm Ảnh").click();
+  const photo = await page.screenshot();
+  await page.getByLabel("Chọn tệp ảnh").setInputFiles({
+    name: "bep.png",
+    mimeType: "image/png",
+    buffer: photo,
+  });
+  await page.getByLabel("Mô tả ảnh", { exact: true }).fill("Bếp mẫu");
+  await page.locator(".interface-canvas img[alt='Bếp mẫu']").waitFor();
+  for (const name of [
+    "Đoạn văn",
+    "Thông báo",
+    "Nhãn",
+    "Thẻ sản phẩm",
+    "Bảng thông số",
+    "Số liệu",
+    "Các bước",
+    "Hỏi đáp thu gọn",
+    "Nút",
+    "Đường kẻ",
+    "Bảng",
+  ])
+    await button("Thêm " + name).click();
+  await page
+    .getByLabel("Tên cột (cách nhau bằng dấu |)", { exact: true })
+    .fill("Hạng mục|Vật liệu|Kích thước|Đơn vị|Đơn giá|Bảo hành|Ghi chú");
+  await button("Lưu cấu hình").click();
+  await button("Xuất bản").click();
+  const input = page.getByLabel("Link cho khách", { exact: true });
+  await input.waitFor();
+  const link = await input.inputValue();
+  assert.match(link, new RegExp(`^${origin}/p/[a-f0-9]{32}$`));
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  if (shots) await page.screenshot({ path: shots + "/editor.png" });
+  // Publishing wrote a log entry, yet a form opened earlier still saves.
+  await admin("save", {
+    version,
+    changes: [
+      {
+        kind: "warehouse",
+        name: "Kho thử",
+        status: "Hoạt động",
+        date: "2026-01-01",
+      },
+    ],
+  });
+
+  const data = await guest("public/page/" + link.slice(-32));
+  assert.deepEqual(Object.keys(data).sort(), ["config", "title"]);
+
+  // A customer: another browser profile, never signed in.
+  const outside = await browser.newContext();
+  const visitor = watch(await outside.newPage());
+  const calls = [];
+  visitor.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/api/")) calls.push(pathname);
+  });
+  const heading = visitor.getByRole("heading", { name: /trọn gói|giảm giá/ });
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ]) {
+    await visitor.setViewportSize({ width, height });
+    await visitor.goto(link);
+    await heading.waitFor();
+    const image = visitor.locator("img[alt='Bếp mẫu']");
+    await image.scrollIntoViewIfNeeded();
+    await visitor.waitForFunction(
+      () => document.querySelector("img[alt='Bếp mẫu']")?.naturalWidth === 1600,
+    );
+    const size = await visitor.evaluate(() => ({
+      page: document.documentElement.scrollWidth,
+      main: document.querySelector("main").getBoundingClientRect().width,
+      grid: document
+        .querySelector(".interface-form-grid")
+        .getBoundingClientRect().width,
+      columns: getComputedStyle(
+        document.querySelector(".interface-form-grid"),
+      ).gridTemplateColumns.split(" ").length,
+    }));
+    assert.ok(size.page <= width, `overflows at ${width}: ${size.page}`);
+    // The app's own layout for <main> must not squeeze the page.
+    assert.ok(size.grid >= Math.min(size.main - 60, 1100) - 1, size.grid);
+    if (width === 390) assert.equal(size.columns, 1);
+    // Widgets keep a gap, and the app's own table styles stay out.
+    const look = await visitor.evaluate(() => ({
+      gaps: [...document.querySelectorAll(".interface-form-cell")].map(
+        (cell) => {
+          const last = cell.lastElementChild;
+          return [
+            last.className,
+            parseFloat(getComputedStyle(last).marginBottom),
+          ];
+        },
+      ),
+      tables: [...document.querySelectorAll(".interface-form-cell table")].map(
+        (table) => [
+          getComputedStyle(table).marginTop,
+          getComputedStyle(
+            table.querySelector("tbody td:nth-child(2)") ?? table,
+          ).fontWeight,
+        ],
+      ),
+    }));
+    assert.deepEqual(
+      look.gaps.filter(([, gap]) => gap < 20),
+      [],
+    );
+    assert.equal(
+      await visitor.locator(".ant-steps-item-active").count(),
+      0,
+      "steps without a current one must look alike",
+    );
+    assert.ok(look.tables.length >= 2);
+    for (const table of look.tables) assert.deepEqual(table, ["0px", "400"]);
+    if (shots)
+      await visitor.screenshot({
+        path: `${shots}/public-${width}.png`,
+        fullPage: true,
+      });
+  }
+  assert.equal(await visitor.title(), "Tủ bếp gỗ sồi");
+  assert.equal(
+    await visitor.locator('meta[name="robots"]').getAttribute("content"),
+    "noindex",
+  );
+  assert.ok(calls.length);
+  assert.deepEqual(
+    calls.filter((path) => !path.startsWith("/api/public/")),
+    [],
+  );
+  console.log("Customer view on desktop and mobile OK");
+
+  await page
+    .locator(".interface-canvas")
+    .getByRole("button", { name: /^Cấu hình .*trọn gói/ })
+    .click();
+  await page
+    .getByLabel("Nội dung chữ", { exact: true })
+    .fill("Tủ bếp gỗ sồi giảm giá");
+  assert.ok(await button("Cập nhật bản đăng").isDisabled());
+  await button("Lưu cấu hình").click();
+  await page.getByText("Có thay đổi chưa đăng", { exact: true }).waitFor();
+  await visitor.reload();
+  await visitor.getByRole("heading", { name: /trọn gói/ }).waitFor();
+  await button("Cập nhật bản đăng").click();
+  await page.getByText("Đang đăng", { exact: true }).waitFor();
+  await visitor.reload();
+  await visitor.getByRole("heading", { name: /giảm giá/ }).waitFor();
+
+  await button("Danh sách").click();
+  await page.getByRole("tab", { name: "Trang đã đăng (1)" }).click();
+  const card = page.getByRole("article", { name: "Trang Tủ bếp gỗ sồi" });
+  await card.waitFor();
+  if (shots) await page.screenshot({ path: shots + "/published.png" });
+  await button("Ngừng đăng", card).click();
+  await button("Ngừng đăng ngay").click();
+  await page.getByText("Chưa có trang nào được đăng.").waitFor();
+  await visitor.reload();
+  await visitor
+    .getByText("Trang này không tồn tại hoặc đã ngừng đăng.")
+    .waitFor();
+  assert.deepEqual(errors, []);
+  console.log("Publish, update and stop OK");
+} finally {
+  await browser?.close();
+  await server.close();
+}

@@ -33,6 +33,7 @@ Trình thiết kế dùng chung React 19, Vite, TypeScript và package.json vớ
 | Màn hình | Đường dẫn |
 |---|---|
 | Đăng nhập | `/login` |
+| Trang cho khách | `/p/<mã>` |
 | Tổng quan | `/admin` |
 | Khách hàng | `/admin/sales/customer` |
 | Báo giá | `/admin/sales/quote` |
@@ -59,6 +60,7 @@ Mỗi màn hình có thư mục riêng trong `src/features`. Đăng nhập và t
 | `delivery` | Giao hàng, lắp đặt, nghiệm thu, bảo hành |
 | `finance` | Thu chi, công nợ, kết quả công trình |
 | `hr` | Nhân viên, tổ đội, chấm công, lương |
+| `public` | Trang khách xem, không cần đăng nhập |
 | `system` | Doanh nghiệp, tài khoản, vai trò, nhật ký |
 
 Ví dụ, sửa trạng thái báo giá trong `src/features/sales/quote/index.ts`, sửa công thức nhập xuất tồn trong `src/features/inventory/movements/index.ts` và sửa thuật toán cắt trong `src/features/engineering/layout/pack.ts`.
@@ -79,19 +81,30 @@ Các màn hình nhập liệu khai báo trường, trạng thái và chứng t�
 
 ## Cấu hình giao diện kéo thả
 
-Màn hình mở bằng danh sách **Giao diện** và **Component của tôi**, có tìm kiếm, tạo mới, thiết kế, xem trước, nhân bản và xóa. Component là control Ant Design: Input, Input.TextArea, Input.Password, InputNumber, Select, DatePicker, TimePicker, Checkbox, Checkbox.Group, Radio.Group, Switch, Slider và Rate. Vùng thiết kế hiển thị control thật; mở **Xem trước** để tương tác và kiểm tra dữ liệu bằng Formily.
+Màn hình mở bằng danh sách **Giao diện** và **Component của tôi**, có tìm kiếm, tạo mới, thiết kế, xem trước, nhân bản và xóa. Widget chia hai nhóm. **Nội dung** để trình bày cho khách xem: tiêu đề, đoạn văn, thông báo, nhãn, ảnh, băng ảnh trượt, thẻ sản phẩm, bảng, bảng thông số, số liệu, các bước, hỏi đáp thu gọn, nút, đường kẻ. **Nhập liệu** là control Ant Design: Input, Input.TextArea, Input.Password, InputNumber, Select, DatePicker, TimePicker, Checkbox, Checkbox.Group, Radio.Group, Switch, Slider và Rate. Vùng thiết kế hiển thị control thật; mở **Xem trước** để tương tác và kiểm tra dữ liệu bằng Formily.
 
 **Tạo component** ghép một hoặc nhiều widget Ant Design thành mẫu dùng lại. Kéo widget từ bên trái hoặc bấm **+** để thêm; kéo góc widget để đổi chiều rộng (lưới 12 cột) và chiều cao (32–800 px), hoặc nhập số ở bảng bên phải. **Chiều cao tự động** bỏ chiều cao đã đặt. Công tắc, ô đánh dấu, đánh giá, nhóm chọn một, nhóm chọn nhiều và thanh trượt chỉ giãn phần khung. Trên màn hình hẹp, tay kéo bị ẩn và các widget xếp một cột.
 
-Trong giao diện, kéo từ **Control Ant Design** hoặc **Component đã lưu**. Component nhiều widget được thêm thành **một khối**: di chuyển, nhân bản, xóa cả khối và giữ nguyên bố cục bên trong. Tên khối hiện thành tiêu đề trên biểu mẫu; xóa trống tên để ẩn. Component một widget được thêm thành widget rời để sửa tại chỗ. Mỗi lần thêm tạo bản sao độc lập với mã/tên mới, nên sửa component không làm đổi các khối đã thêm; muốn đổi widget trong khối, sửa component rồi thêm lại. **Lưu trường thành component** lưu cấu hình của widget đang chọn.
+Trong giao diện, kéo từ **Nội dung**, **Nhập liệu** hoặc **Component đã lưu**. Component nhiều widget được thêm thành **một khối**: di chuyển, nhân bản, xóa cả khối và giữ nguyên bố cục bên trong. Tên khối hiện thành tiêu đề trên biểu mẫu; xóa trống tên để ẩn. Component một widget được thêm thành widget rời để sửa tại chỗ. Mỗi lần thêm tạo bản sao độc lập với mã/tên mới, nên sửa component không làm đổi các khối đã thêm. Với widget nội dung trong khối, chọn khối rồi sửa chữ và ảnh ngay tại bảng bên phải; muốn đổi kích thước hoặc thứ tự, sửa component rồi thêm lại. **Lưu trường thành component** lưu cấu hình của widget đang chọn.
 
 Thư viện hỗ trợ tối đa 200 mục, lưu theo tài khoản trong `orbit:interfaces:v2:<user>`. Cấu hình đơn của phiên bản trước tự xuất hiện trong danh sách và được chuyển sang định dạng thư viện khi lưu; bản lưu cũ được giữ lại. Quay về danh sách khi còn thay đổi chưa lưu sẽ yêu cầu xác nhận.
 
 Vào **Hệ thống → Cấu hình giao diện** (`/admin/system/interface-designer`) bằng tài khoản có quyền Hệ thống. Kéo component từ thư viện vào vùng thiết kế hoặc bấm **+**; kéo tay nắm để sắp xếp. Có nút lên/xuống và hỗ trợ bàn phím (Space, mũi tên, Space; Escape để hủy).
 
-Hỗ trợ ô văn bản, nhiều dòng, số, lựa chọn, ngày tháng và công tắc; chỉnh nhãn, tên trường, gợi ý, bắt buộc, chiều rộng và bố cục 1–3 cột. **Xem trước** dựng biểu mẫu và kiểm tra dữ liệu bằng Formily. **Lưu cấu hình** lưu riêng theo tài khoản trong localStorage của trình duyệt; chưa đồng bộ lên máy chủ và chưa áp dụng vào các biểu mẫu nghiệp vụ hiện có. Lưu trước khi rời trang. **Xuất cấu hình / Nhập JSON** dùng để sao lưu và chuyển cấu hình, giới hạn 100 widget (tính cả widget trong khối) / 200 KB. Có hoàn tác và làm lại.
+Hỗ trợ ô văn bản, nhiều dòng, số, lựa chọn, ngày tháng và công tắc; chỉnh nhãn, tên trường, gợi ý, bắt buộc, chiều rộng và bố cục 1–3 cột. **Xem trước** dựng biểu mẫu và kiểm tra dữ liệu bằng Formily. **Lưu cấu hình** lưu riêng theo tài khoản trong localStorage của trình duyệt; bản nháp chưa đồng bộ lên máy chủ và chưa áp dụng vào các biểu mẫu nghiệp vụ hiện có. Lưu trước khi rời trang. **Xuất cấu hình / Nhập JSON** dùng để sao lưu và chuyển cấu hình, giới hạn 100 widget (tính cả widget trong khối) / 200 KB. Có hoàn tác và làm lại.
 
 **Formily Schema** xuất schema dành cho lập trình viên; đăng ký các component cùng `Grid` và `Cell` như trong `src/features/system/interface/Renderer.tsx` khi tái sử dụng. Tệp schema không phải tệp cấu hình để nhập lại vào trình thiết kế. Dự án dùng `@formily/core`, `@formily/react` và adapter cộng đồng `@designable-next/formily-antd-v6` cho React 19 / Ant Design 6 (bản alpha); import trực tiếp các module CommonJS vì package chưa xuất bản thư mục ESM. Kiểm thử tính năng: `npm run test:interface`.
+
+### Đăng trang cho khách xem
+
+1. Thiết kế giao diện, bấm **Lưu cấu hình** rồi **Xuất bản**. Orbit tạo link dạng `/p/<mã>`; ai có link đều xem được, không cần đăng nhập.
+2. Sửa bản nháp không làm đổi trang khách đang xem. Lưu rồi bấm **Cập nhật bản đăng** để đưa thay đổi lên cùng link cũ.
+3. **Ngừng đăng** làm link hết hiệu lực ngay; đăng lại sẽ có link mới. Xóa giao diện cũng ngừng trang của nó.
+4. Tab **Trang đã đăng** liệt kê các trang của tài khoản, kể cả khi bản nháp nằm ở trình duyệt khác. Tài khoản `admin` thấy và ngừng được mọi trang. Chỉ vai trò có quyền Hệ thống mới đăng được.
+
+Trang khách chỉ để xem: ô nhập liệu trên trang không gửi dữ liệu đi đâu. Không đăng được giao diện có ô mật khẩu. Ảnh nhận JPEG, PNG, WebP tối đa 5 MB; ai có địa chỉ ảnh đều xem được, kể cả khi trang đã ngừng đăng. Giới hạn 100 trang, 500 ảnh, mỗi trang 200 KB. Trang và ảnh nằm trong SQLite nên có trong bản sao lưu; bản nháp thì không.
+
+Link dùng địa chỉ đang mở Orbit. Mở bằng `localhost` thì link chỉ xem được trên máy đó. Để máy khác trong mạng nội bộ xem được, chạy `npm run build` rồi `npm run preview -- --host`, mở Orbit bằng địa chỉ mạng của máy và sao chép lại link. Cách này cũng mở màn hình đăng nhập nội bộ cho cả mạng đó, nên chỉ dùng trong mạng tin cậy và đặt `ADMIN_PASSWORD` mạnh. Không dùng `npm run dev` cho việc này và không đưa ra Internet; khách ở ngoài cần máy chủ riêng.
 
 ## Sao lưu và phục hồi
 
@@ -106,4 +119,4 @@ node restore.mjs backup-123456789.db --confirm
 
 ## Phạm vi hiện tại
 
-Bản dùng thử nội bộ cho xưởng nhỏ. Mỗi chứng từ có trường liên kết hỗ trợ một tệp tối đa 10 MB. Phân quyền theo nhóm màn hình. Chưa có phân quyền từng thao tác, cổng duyệt riêng cho khách, ký số, kết nối CNC, Zalo, email, ứng dụng quét camera hay đồng bộ kế toán. Cần kiểm thử quy trình với dữ liệu của xưởng và triển khai máy chủ riêng trước khi sử dụng chính thức.
+Bản dùng thử nội bộ cho xưởng nhỏ. Mỗi chứng từ có trường liên kết hỗ trợ một tệp tối đa 10 MB. Phân quyền theo nhóm màn hình. Chưa có phân quyền từng thao tác, cổng để khách duyệt hoặc gửi thông tin, ký số, kết nối CNC, Zalo, email, ứng dụng quét camera hay đồng bộ kế toán. Cần kiểm thử quy trình với dữ liệu của xưởng và triển khai máy chủ riêng trước khi sử dụng chính thức.

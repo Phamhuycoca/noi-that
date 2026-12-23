@@ -1,0 +1,18 @@
+/* The app styles every main element as the two-column login screen. */
+.public-page {
+  display: block;
+  min-height: 0;
+  box-sizing: content-box;
+  margin: 0 auto;
+  padding: 32px 20px;
+}
+.public-state {
+  display: grid;
+  min-height: 60vh;
+  place-items: center;
+}
+@media (max-width: 700px) {
+  .public-page {
+    padding: 20px 16px;
+  }
+}
