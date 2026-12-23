@@ -10,7 +10,9 @@ import {
 } from "@testing-library/react";
 import InterfaceDesigner from "./index";
 import { Renderer } from "./Renderer";
+import { newItem, toBlock } from "./library";
 import {
+  allFields,
   components,
   emptyConfig,
   makeField,
@@ -314,4 +316,140 @@ it("validates required fields inside a component block", async () => {
   await screen.findByText(
     "Dữ liệu hợp lệ. Đây là bản xem trước, dữ liệu chưa được gửi lên máy chủ.",
   );
+});
+
+const customerComponent = (): DesignerConfig => ({
+  ...emptyConfig,
+  title: "Khách hàng",
+  columns: 12,
+  fields: [
+    { ...makeField("Input"), columnSpan: 8, height: 60 },
+    { ...makeField("Select"), columnSpan: 4 },
+  ],
+});
+function openInterface(user: string, config: Partial<DesignerConfig> = {}) {
+  localStorage.setItem(
+    `orbit:interfaces:v2:${user}`,
+    JSON.stringify({
+      version: 2,
+      items: [
+        newItem("interface", { ...emptyConfig, title: "Phiếu", ...config }),
+        newItem("component", customerComponent()),
+      ],
+    }),
+  );
+  const view = render(<InterfaceDesigner user={user} />);
+  fireEvent.click(screen.getByRole("button", { name: "Thiết kế" }));
+  return view;
+}
+function saveInterface(user: string): DesignerConfig {
+  fireEvent.click(screen.getByRole("button", { name: "Lưu cấu hình" }));
+  return JSON.parse(
+    localStorage.getItem(`orbit:interfaces:v2:${user}`)!,
+  ).items.find((item: { kind: string }) => item.kind === "interface").config;
+}
+const addCustomer = () =>
+  fireEvent.click(
+    screen.getByRole("button", { name: "Thêm component Khách hàng" }),
+  );
+const blocks = () =>
+  screen.queryAllByRole("button", { name: /^Cấu hình khối Khách hàng/ });
+
+it("adds a component twice as whole, independent blocks", () => {
+  openInterface("blocks");
+  addCustomer();
+  addCustomer();
+  expect(blocks()).toHaveLength(2);
+  const config = saveInterface("blocks");
+  expect(config.fields.map((item) => item.kind)).toEqual(["Block", "Block"]);
+  expect(new Set(allFields(config).map((field) => field.name)).size).toBe(4);
+});
+
+it("removes, restores and duplicates a whole block", () => {
+  openInterface("block-actions");
+  addCustomer();
+  fireEvent.click(screen.getByRole("button", { name: "Xóa khối Khách hàng" }));
+  expect(blocks()).toHaveLength(0);
+  fireEvent.click(screen.getByRole("button", { name: "Hoàn tác" }));
+  expect(blocks()).toHaveLength(1);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Nhân bản khối Khách hàng" }),
+  );
+  expect(blocks()).toHaveLength(2);
+  const config = saveInterface("block-actions");
+  expect(new Set(allFields(config).map((field) => field.name)).size).toBe(4);
+});
+
+it("resizes a selected block by interface columns", () => {
+  openInterface("block-width");
+  addCustomer();
+  fireEvent.keyDown(
+    screen.getByRole("button", { name: "Kéo giãn khối Khách hàng" }),
+    { key: "ArrowLeft" },
+  );
+  expect(saveInterface("block-width").fields[0]).toMatchObject({
+    fullWidth: false,
+    columnSpan: 1,
+  });
+  fireEvent.click(screen.getByRole("switch", { name: "Chiếm toàn bộ hàng" }));
+  expect(saveInterface("block-width").fields[0].fullWidth).toBe(true);
+});
+
+it("refuses a block that would exceed 100 widgets", async () => {
+  openInterface("block-limit", {
+    fields: Array.from({ length: 99 }, () => makeField("Switch")),
+  });
+  addCustomer();
+  await screen.findByText("Mỗi giao diện tối đa 100 trường.");
+  expect(blocks()).toHaveLength(0);
+}, 60000);
+
+it("counts widgets inside blocks before adding another widget", async () => {
+  openInterface("nested-limit", {
+    fields: [
+      {
+        id: "full-block",
+        kind: "Block",
+        title: "Đầy",
+        fullWidth: true,
+        fields: Array.from({ length: 100 }, () => makeField("Switch")),
+      },
+    ],
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Thêm Công tắc" }));
+  await screen.findByText("Mỗi biểu mẫu tối đa 100 widget.");
+  expect(saveInterface("nested-limit").fields).toHaveLength(1);
+});
+
+const importJson = (container: HTMLElement, config: DesignerConfig) =>
+  fireEvent.change(container.querySelector('input[type="file"]')!, {
+    target: {
+      files: [new File([JSON.stringify(config)], "config.json")],
+    },
+  });
+
+it("imports a component file into an interface as one block", async () => {
+  const { container } = openInterface("import-interface");
+  importJson(container, customerComponent());
+  await waitFor(() => expect(blocks()).toHaveLength(1));
+  const config = saveInterface("import-interface");
+  expect(config.columns).toBe(2);
+  expect(allFields(config)[0]).toMatchObject({ columnSpan: 8, height: 60 });
+});
+
+it("imports an interface file into a component as loose widgets", async () => {
+  openNewComponent("import-component");
+  importJson(document.body, {
+    ...emptyConfig,
+    title: "Phiếu",
+    fields: [toBlock(customerComponent()), makeField("Rate")],
+  });
+  await screen.findByRole("button", { name: "Cấu hình Đánh giá" });
+  const config = saveComponent("import-component");
+  expect(config.columns).toBe(12);
+  expect(config.fields.map((field) => field.kind)).toEqual([
+    "Input",
+    "Select",
+    "Rate",
+  ]);
 });

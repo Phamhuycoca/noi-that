@@ -199,6 +199,29 @@
   border-color: #5146e5;
   box-shadow: 0 0 0 1px #5146e5;
 }
+.interface-block {
+  background: #f5f3ff;
+}
+.interface-block-body {
+  margin: 10px 0;
+  padding: 10px;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+.interface-block-body:focus-visible {
+  outline: 2px solid #5146e5;
+  outline-offset: 2px;
+}
+.interface-form-grid.interface-block-grid {
+  row-gap: 12px;
+  pointer-events: none;
+}
+.interface-block-label {
+  margin-bottom: 6px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
 .interface-field-bar {
   gap: 2px;
   flex-wrap: wrap;

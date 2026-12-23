@@ -1,14 +1,6 @@
 import { useRef, useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Button } from "antd";
-import {
-  HolderOutlined,
-  DeleteOutlined,
-  CopyOutlined,
-  ArrowUpOutlined,
-  ArrowDownOutlined,
-} from "@ant-design/icons";
 import {
   controlNames,
   fieldSpan,
@@ -20,6 +12,7 @@ import {
 } from "./model";
 import { ControlPreview } from "./ControlPreview";
 import { ResizeHandle, type Size } from "./ResizeHandle";
+import { CardBar, type CardActions } from "./CardBar";
 import { columnPixels } from "./columnPixels";
 
 type SizeChange = { columnSpan?: number; height?: number };
@@ -32,26 +25,16 @@ const changed = (size: Size, start: Size): SizeChange => ({
 export function FieldCard({
   field,
   selected,
-  select,
-  remove,
-  duplicate,
-  move,
-  first,
-  last,
   columns,
   resize,
+  ...actions
 }: {
   field: DesignerField;
   selected: boolean;
-  select: () => void;
-  remove: () => void;
-  duplicate: () => void;
-  move: (offset: number) => void;
-  first: boolean;
-  last: boolean;
   columns: number;
   resize: (change: SizeChange) => void;
-}) {
+} & CardActions) {
+  const { select } = actions;
   const cardRef = useRef<HTMLDivElement>(null);
   const controlRef = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<SizeChange>();
@@ -79,51 +62,17 @@ export function FieldCard({
         gridColumn: `span ${span}`,
       }}
     >
-      <div className="interface-field-bar">
-        <button
-          className="interface-drag"
-          aria-label={`Di chuyển ${field.title}`}
-          {...attributes}
-          {...listeners}
-        >
-          <HolderOutlined />
-        </button>
-        <button className="interface-field-title" onClick={select}>
-          {field.required && <span className="interface-required">* </span>}
-          {field.title || "Chưa đặt nhãn"}
-        </button>
-        <Button
-          size="small"
-          type="text"
-          disabled={first}
-          aria-label={`Đưa ${field.title} lên`}
-          icon={<ArrowUpOutlined />}
-          onClick={() => move(-1)}
-        />
-        <Button
-          size="small"
-          type="text"
-          disabled={last}
-          aria-label={`Đưa ${field.title} xuống`}
-          icon={<ArrowDownOutlined />}
-          onClick={() => move(1)}
-        />
-        <Button
-          size="small"
-          type="text"
-          aria-label={`Nhân bản ${field.title}`}
-          icon={<CopyOutlined />}
-          onClick={duplicate}
-        />
-        <Button
-          size="small"
-          type="text"
-          danger
-          aria-label={`Xóa ${field.title}`}
-          icon={<DeleteOutlined />}
-          onClick={remove}
-        />
-      </div>
+      <CardBar
+        name={field.title}
+        title={
+          <>
+            {field.required && <span className="interface-required">* </span>}
+            {field.title || "Chưa đặt nhãn"}
+          </>
+        }
+        drag={{ ...attributes, ...listeners }}
+        {...actions}
+      />
       <div
         className={`interface-field-sample sample-${field.kind}`}
         role="button"

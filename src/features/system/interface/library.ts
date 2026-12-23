@@ -63,6 +63,12 @@ export function toComponentConfig(config: DesignerConfig): DesignerConfig {
       fields.length === 1 ? fields.map((field) => resized(field, 1)) : fields,
   };
 }
+// A component file opened in an interface becomes one block on the usual grid.
+export function toInterfaceConfig(config: DesignerConfig): DesignerConfig {
+  return config.columns === COMPONENT_COLUMNS
+    ? { ...emptyConfig, title: config.title, fields: instantiate(config) }
+    : config;
+}
 export function toBlock(config: DesignerConfig): DesignerBlock {
   return {
     id: crypto.randomUUID(),
