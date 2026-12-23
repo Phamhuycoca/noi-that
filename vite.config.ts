@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { DatabaseSync, backup } from "node:sqlite";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { mkdirSync } from "node:fs";
+import { createPages } from "./server/pages";
 import { schema, roles, validate, today, type Row } from "./src/model";
 
 function setup({ middlewares }: Pick<ViteDevServer, "middlewares">) {
@@ -18,6 +19,11 @@ function setup({ middlewares }: Pick<ViteDevServer, "middlewares">) {
   );
   db.exec(
     "CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, content BLOB NOT NULL)",
+  );
+  const pages = createPages(db);
+  // Adds a log entry without a new version, so nobody typing gets a conflict.
+  const saveLog = db.prepare(
+    "UPDATE workshop SET data=? WHERE id=1 AND version=?",
   );
   const read = db.prepare("SELECT version,data FROM workshop WHERE id=1");
   const save = db.prepare(
@@ -36,6 +42,28 @@ function setup({ middlewares }: Pick<ViteDevServer, "middlewares">) {
       });
       res.end(JSON.stringify(data));
     };
+    // Open to customers: no session is read and nothing else is returned.
+    const open = req.url?.match(/^\/public\/(page|image)\/([a-f0-9]{32})$/);
+    if (open) {
+      if (req.method !== "GET") return reply(405);
+      try {
+        if (open[1] === "page") {
+          const page = pages.publicPage(open[2]);
+          return page ? reply(200, page) : reply(404);
+        }
+        const image = pages.image(open[2]);
+        if (!image) return reply(404);
+        res.writeHead(200, {
+          "Content-Type": image.type,
+          "X-Content-Type-Options": "nosniff",
+          "Content-Security-Policy": "default-src 'none'",
+          "Cache-Control": "public, max-age=31536000, immutable",
+        });
+        return res.end(image.content);
+      } catch {
+        return reply(500);
+      }
+    }
     const now = Date.now();
     for (const [key, s] of sessions) if (s.until <= now) sessions.delete(key);
     const sid =
@@ -62,8 +90,11 @@ function setup({ middlewares }: Pick<ViteDevServer, "middlewares">) {
       try {
         for await (const part of req) {
           body += part;
-          if (body.length > (req.url === "/save" ? 16000000 : 4096))
-            return reply(413);
+          const limit =
+            { "/save": 16000000, "/images": 7000000, "/pages/publish": 400000 }[
+              req.url || ""
+            ] ?? 4096;
+          if (body.length > limit) return reply(413);
         }
       } catch {
         return reply(400);
@@ -151,6 +182,59 @@ function setup({ middlewares }: Pick<ViteDevServer, "middlewares">) {
       }
       const allowed = (kind: string) =>
         Object.hasOwn(schema, kind) && roles[role].includes(schema[kind].group);
+      if (req.url === "/images" || req.url?.startsWith("/pages/")) {
+        if (!roles[role].includes(9)) return reply(403);
+        // The account id survives a new login name.
+        const owner = a?.id ?? "admin";
+        const log = (action: string, id: string, title: string) => {
+          rows.unshift({
+            kind: "log",
+            id: "LOG-" + token().slice(0, 16),
+            date: today(),
+            owner: user,
+            source: id,
+            name: action,
+            note: new Date().toISOString() + " · " + title,
+          });
+          saveLog.run(JSON.stringify(rows), version);
+        };
+        if (req.url === "/images") {
+          if (typeof input.data !== "string") return reply(400);
+          return reply(200, {
+            id: pages.addImage(owner, Buffer.from(input.data, "base64")),
+          });
+        }
+        if (req.url === "/pages/list")
+          return reply(200, {
+            pages: pages.list(owner).map(({ owner: by, ...page }) => ({
+              ...page,
+              mine: by === owner,
+              owner:
+                by === "admin"
+                  ? "admin"
+                  : rows.find((r) => r.id === by)?.name || "Tài khoản đã xóa",
+            })),
+          });
+        if (req.url === "/pages/publish") {
+          const known = pages
+            .list(owner)
+            .some((p) => p.owner === owner && p.itemId === input.itemId);
+          const { id, title } = pages.publish(
+            owner,
+            input.itemId,
+            input.config,
+          );
+          log(known ? "Cập nhật trang khách" : "Đăng trang khách", id, title);
+          return reply(200, { id });
+        }
+        if (req.url === "/pages/unpublish") {
+          const page = pages.find(String(input.id));
+          if (!page || !pages.unpublish(owner, input.id)) return reply(404);
+          log("Ngừng đăng trang khách", page.id, page.title);
+          return reply(200);
+        }
+        return reply(404);
+      }
       if (req.url === "/backup") {
         if (user !== "admin") return reply(403);
         if (process.env.ORBIT_TEST === "1") return reply(400);

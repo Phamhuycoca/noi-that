@@ -7,6 +7,7 @@ export default defineConfig({
     include: [
       "src/features/engineering/planner/**/*.test.{ts,tsx}",
       "src/features/system/interface/**/*.test.{ts,tsx}",
+      "server/**/*.test.ts",
     ],
     setupFiles: ["src/features/engineering/planner/test/setup.ts"],
   },

@@ -11,6 +11,17 @@ const current = source
   .get();
 validate(JSON.parse(current.data));
 source.prepare("SELECT id,content FROM files LIMIT 0").all();
+// Backups made before customer pages existed do not have these tables.
+const hasPages =
+  source
+    .prepare(
+      "SELECT count(*) AS total FROM sqlite_master WHERE type='table' AND name IN ('pages','page_images')",
+    )
+    .get().total === 2;
+if (!hasPages)
+  console.log(
+    "Bản sao này chưa có trang đã đăng cho khách. Phục hồi sẽ xóa mọi trang và ảnh đang đăng.",
+  );
 if (process.argv[3] !== "--confirm") {
   console.log(
     "Đã kiểm tra bản sao phiên bản " +
@@ -28,6 +39,16 @@ CREATE TABLE IF NOT EXISTS files(id TEXT PRIMARY KEY,content BLOB NOT NULL);
 INSERT OR REPLACE INTO workshop SELECT id,version,data FROM original.workshop;
 DELETE FROM files;
 INSERT INTO files SELECT id,content FROM original.files;
+CREATE TABLE IF NOT EXISTS pages(id TEXT PRIMARY KEY,owner TEXT NOT NULL,item TEXT NOT NULL,config TEXT NOT NULL,updated TEXT NOT NULL,UNIQUE(owner,item));
+CREATE TABLE IF NOT EXISTS page_images(id TEXT PRIMARY KEY,owner TEXT NOT NULL,type TEXT NOT NULL,content BLOB NOT NULL);
+DELETE FROM pages;
+DELETE FROM page_images;
+${
+  hasPages
+    ? `INSERT INTO pages(id,owner,item,config,updated) SELECT id,owner,item,config,updated FROM original.pages;
+INSERT INTO page_images(id,owner,type,content) SELECT id,owner,type,content FROM original.page_images;`
+    : ""
+}
 COMMIT;`);
   db.close();
   console.log(
