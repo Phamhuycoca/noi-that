@@ -105,7 +105,8 @@ function LinkRow({
   onChange: (value: string) => void;
 }) {
   const id = useId();
-  // A refused link stays visible here but never reaches the configuration.
+  // A refused link stays visible here, while the configuration has no link:
+  // keeping the old one would send customers to an address thought replaced.
   const [refused, setRefused] = useState<string>();
   return (
     <>
@@ -116,19 +117,54 @@ function LinkRow({
         placeholder="https://… hoặc tel:0901234567"
         status={refused === undefined ? undefined : "error"}
         onChange={(event) => {
-          const next = event.target.value.trim();
-          if (safeLink(next)) {
-            setRefused(undefined);
-            onChange(next);
-          } else setRefused(event.target.value);
+          const typed = event.target.value.trim();
+          // Phone numbers are usually written with spaces or dots.
+          const next = /^tel:/i.test(typed)
+            ? typed.replace(/[\s.()-]/g, "")
+            : typed;
+          const safe = safeLink(next);
+          setRefused(safe ? undefined : event.target.value);
+          onChange(safe ? next : "");
         }}
       />
       {refused !== undefined && (
         <p className="interface-error" role="alert">
-          Link phải bắt đầu bằng https://, http://, tel: hoặc mailto:
+          Link phải bắt đầu bằng https://, http://, tel: hoặc mailto: và không
+          có khoảng trắng. Hiện chưa có link.
         </p>
       )}
     </>
+  );
+}
+// While names are retyped there are briefly fewer columns; the cells of the
+// table as it was before typing are kept until the field is left.
+function ColumnsRow({
+  content,
+  onChange,
+}: {
+  content: ContentMap["DataTable"];
+  onChange: (content: ContentMap["DataTable"]) => void;
+}) {
+  const before = useRef<string[][]>(undefined);
+  return (
+    <div onBlur={() => (before.current = undefined)}>
+      <LinesRow
+        rows={2}
+        label="Tên cột (cách nhau bằng dấu |)"
+        value={content.columns.join(" | ")}
+        onChange={(value) => {
+          before.current ??= content.rows;
+          const columns = cells(value.replaceAll("\n", " ")).slice(
+            0,
+            limits.columns,
+          );
+          onChange({
+            columns,
+            rows: before.current.map((row) => fitRow(row, columns.length)),
+          });
+        }}
+      />
+    </div>
   );
 }
 // Keeps what is being typed until the field is left, then shows the stored value.
@@ -452,23 +488,7 @@ const editors: Editors = {
   ),
   DataTable: ({ content, update }) => (
     <>
-      <LinesRow
-        rows={2}
-        label="Tên cột (cách nhau bằng dấu |)"
-        value={content.columns.join(" | ")}
-        onChange={(value) =>
-          update((current) => {
-            const columns = cells(value.replaceAll("\n", " ")).slice(
-              0,
-              limits.columns,
-            );
-            return {
-              columns,
-              rows: current.rows.map((row) => fitRow(row, columns.length)),
-            };
-          })
-        }
-      />
+      <ColumnsRow content={content} onChange={(next) => update(() => next)} />
       <LinesRow
         rows={6}
         label="Các hàng (mỗi dòng một hàng)"

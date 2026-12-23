@@ -313,7 +313,15 @@ export function parseConfig(value: unknown): DesignerConfig {
     title: config.title,
     columns: config.columns,
     fields,
-    ...(config.canvasSize ? { canvasSize: { ...config.canvasSize } } : {}),
+    // Named keys only: a copied unknown key could carry an expression.
+    ...(config.canvasSize
+      ? {
+          canvasSize: {
+            width: config.canvasSize.width,
+            height: config.canvasSize.height,
+          },
+        }
+      : {}),
   };
 }
 function fieldSchema(field: DesignerField, columns: number): ISchema {
@@ -326,6 +334,7 @@ function fieldSchema(field: DesignerField, columns: number): ISchema {
     return {
       type: "void",
       "x-component": "Cell",
+      "x-compile-omitted": ["x-component-props"],
       "x-component-props": cell,
       properties: {
         content: {
@@ -344,6 +353,7 @@ function fieldSchema(field: DesignerField, columns: number): ISchema {
   return {
     type: "void",
     "x-component": "Cell",
+    "x-compile-omitted": ["x-component-props"],
     "x-component-props": cell,
     properties: {
       [field.name]: {
@@ -400,6 +410,7 @@ function blockSchema(block: DesignerBlock, columns: number): ISchema {
       grid: {
         type: "void",
         "x-component": "Grid",
+        "x-compile-omitted": ["x-component-props"],
         "x-component-props": { columns: COMPONENT_COLUMNS },
         properties: Object.fromEntries(
           block.fields.map((field) => [
@@ -418,6 +429,7 @@ export function toSchema(config: DesignerConfig): ISchema {
       layout: {
         type: "void",
         "x-component": "Grid",
+        "x-compile-omitted": ["x-component-props"],
         "x-component-props": { columns: config.columns, ...config.canvasSize },
         properties: Object.fromEntries(
           config.fields.map((item) => [

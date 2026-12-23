@@ -46,7 +46,7 @@ export function PublishControls({
   item?: LibraryItem;
   page?: PublishedPage;
   dirty?: boolean;
-  reload: () => Promise<unknown>;
+  reload: () => Promise<PublishedPage[] | undefined>;
 }) {
   const [link, setLink] = useState<string>();
   const [asking, setAsking] = useState(false);
@@ -63,6 +63,18 @@ export function PublishControls({
     setAsking(false);
     setBusy(true);
     try {
+      if (page) {
+        // Publishing again would silently hand out a different link.
+        const pages = await reload();
+        if (!pages?.some((live) => live.id === page.id)) {
+          msg.warning(
+            pages
+              ? "Trang này đã bị ngừng đăng ở nơi khác. Bấm Xuất bản nếu muốn tạo link mới."
+              : "Chưa cập nhật được vì không kiểm tra được trang đang đăng. Vui lòng thử lại.",
+          );
+          return;
+        }
+      }
       const { id } = await post<{ id: string }>("pages/publish", {
         itemId: item.id,
         config: item.config,

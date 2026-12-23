@@ -15,6 +15,7 @@ import {
   emptyConfig,
   makeContent,
   makeField,
+  parseConfig,
   type ContentField,
   type DesignerConfig,
 } from "./model";
@@ -188,23 +189,6 @@ it("edits text, lists and tables", () => {
   expect(faq).toMatchObject({ items: [{ question: "Giao hàng?" }] });
 });
 
-it("reports an unsafe link and keeps the last good one", () => {
-  openInterface("links");
-  fireEvent.click(screen.getByRole("button", { name: "Thêm Nút" }));
-  const type = (value: string) =>
-    fireEvent.change(screen.getByLabelText("Link"), { target: { value } });
-  type("https://example.com");
-  type("javascript:alert(1)");
-  expect(
-    screen.getByText(
-      "Link phải bắt đầu bằng https://, http://, tel: hoặc mailto:",
-    ),
-  ).toBeTruthy();
-  expect(contents(saved("links"))[0]).toMatchObject({
-    link: "https://example.com",
-  });
-});
-
 it("uploads a picture without losing edits made meanwhile", async () => {
   const calls: string[] = [];
   let finish: (response: unknown) => void = () => {};
@@ -283,4 +267,53 @@ it("works on a plain http address, where crypto.randomUUID is missing", () => {
   fireEvent.click(screen.getByRole("button", { name: "Nhân bản Tiêu đề" }));
   const ids = saved("plain-http").fields.map((field) => field.id);
   expect(new Set(ids).size).toBe(2);
+});
+
+it("never evaluates unknown keys smuggled into the canvas size", () => {
+  const canvasSize = {
+    width: 900,
+    height: 300,
+    evil: "{{(globalThis.__ran = true)}}",
+  };
+  const config = { ...emptyConfig, fields: [makeContent("Line")], canvasSize };
+  expect(parseConfig(config).canvasSize).toEqual({ width: 900, height: 300 });
+  // Even an unparsed configuration must not run anything.
+  render(<Renderer readOnly config={config} />);
+  expect("__ran" in globalThis).toBe(false);
+});
+
+it("keeps the cells of a table while its column names are retyped", () => {
+  openInterface("columns");
+  fireEvent.click(screen.getByRole("button", { name: "Thêm Bảng" }));
+  const type = (label: RegExp, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  type(/^Các hàng/, "Tủ dưới | 5 triệu\nTủ trên | 4 triệu");
+  for (const value of ["H", "Hạng", "Hạng | G", "Hạng | Giá"])
+    type(/^Tên cột/, value);
+  fireEvent.blur(screen.getByLabelText(/^Tên cột/));
+  expect(contents(saved("columns"))[0]).toEqual({
+    columns: ["Hạng", "Giá"],
+    rows: [
+      ["Tủ dưới", "5 triệu"],
+      ["Tủ trên", "4 triệu"],
+    ],
+  });
+});
+
+it("does not keep the old address behind a refused link", () => {
+  openInterface("links");
+  fireEvent.click(screen.getByRole("button", { name: "Thêm Nút" }));
+  const type = (value: string) =>
+    fireEvent.change(screen.getByLabelText("Link"), { target: { value } });
+  const link = () =>
+    (contents(saved("links"))[0] as ContentMap["LinkButton"]).link;
+  type("https://cu.vn/a");
+  expect(link()).toBe("https://cu.vn/a");
+  for (const refused of ["zalo.me/0901234567", "javascript:alert(1)"]) {
+    type(refused);
+    expect(screen.getByText(/Hiện chưa có link/)).toBeTruthy();
+    expect(link()).toBe("");
+  }
+  type("tel:0901 234 567");
+  expect(link()).toBe("tel:0901234567");
 });

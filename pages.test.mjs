@@ -116,8 +116,17 @@ try {
     "Nút",
     "Đường kẻ",
     "Bảng",
-  ])
+  ]) {
     await button("Thêm " + name).click();
+    if (name === "Đoạn văn")
+      await page
+        .getByLabel("Chiều cao widget (px)", { exact: true })
+        .fill("300");
+    if (name === "Bảng thông số")
+      await page
+        .getByLabel("Giá trị 1", { exact: true })
+        .fill("Gỗ sồi trắng nhập khẩu, phủ dầu lau tự nhiên ".repeat(4).trim());
+  }
   await page
     .getByLabel("Tên cột (cách nhau bằng dấu |)", { exact: true })
     .fill("Hạng mục|Vật liệu|Kích thước|Đơn vị|Đơn giá|Bảo hành|Ghi chú");
@@ -178,8 +187,16 @@ try {
       ).gridTemplateColumns.split(" ").length,
     }));
     assert.ok(size.page <= width, `overflows at ${width}: ${size.page}`);
+    const label = await visitor
+      .locator(".ant-descriptions-item-label", { hasText: "Bảo hành" })
+      .boundingBox();
+    assert.ok(label.width >= 100, `label squeezed to ${label.width}`);
     // The app's own layout for <main> must not squeeze the page.
     assert.ok(size.grid >= Math.min(size.main - 60, 1100) - 1, size.grid);
+    const framed = await visitor
+      .locator(".interface-form-cell", { hasText: "Nhập nội dung giới thiệu" })
+      .boundingBox();
+    assert.ok(framed.height >= 300, `chosen height lost: ${framed.height}`);
     if (width === 390) assert.equal(size.columns, 1);
     // Widgets keep a gap, and the app's own table styles stay out.
     const look = await visitor.evaluate(() => ({

@@ -205,3 +205,14 @@ it("keeps an interface when its published state cannot be checked", async () => 
     screen.getByRole("article", { name: "Giao diện Tủ bếp" }),
   ).toBeTruthy();
 });
+
+it("does not quietly replace a link that was taken down elsewhere", async () => {
+  open("taken-down", page(), page());
+  const update = await button("Cập nhật bản đăng");
+  pages = [];
+  fireEvent.click(update);
+  await screen.findByText(/đã bị ngừng đăng ở nơi khác/);
+  expect(calls).not.toContain("publish");
+  // The spinner is still part of the name while it fades out.
+  expect(await screen.findByRole("button", { name: /Xuất bản$/ })).toBeTruthy();
+});

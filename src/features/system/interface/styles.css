@@ -302,6 +302,10 @@
 .interface-form-cell.has-frame .ant-formily-item-control-content-component {
   min-height: var(--interface-frame) !important;
 }
+/* Content widgets have no such control: their cell grows instead. */
+.interface-form-cell.has-frame:not(:has(> .ant-formily-item)) {
+  min-height: calc(var(--interface-frame) + 20px);
+}
 .interface-field-sample.is-content {
   background: #fff;
   color: inherit;
@@ -331,6 +335,17 @@
 .interface-form-cell table,
 .interface-field-sample.is-content table {
   margin: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* A long value must not squeeze its name into single letters. */
+.interface-form-cell .ant-descriptions table,
+.interface-field-sample.is-content .ant-descriptions table {
+  table-layout: fixed;
+}
+.interface-form-cell .ant-descriptions-item-label,
+.interface-field-sample.is-content .ant-descriptions-item-label {
+  width: 35%;
 }
 .interface-form-cell td:nth-child(2),
 .interface-field-sample.is-content td:nth-child(2) {
