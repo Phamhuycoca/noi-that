@@ -570,6 +570,46 @@ it("edits the design with the keyboard, but only on the canvas", () => {
   expect(names()).toEqual(["Ô nhập văn bản"]);
 });
 
+const pressFocused = (key: string, more = {}) =>
+  fireEvent.keyDown(document.activeElement!, { key, ...more });
+const focusOn = (name: string) =>
+  act(() => screen.getByRole("button", { name }).focus());
+
+it("applies shortcuts to the widget that has the focus", () => {
+  openInterface("focus");
+  for (const name of ["Ô nhập văn bản", "Ô nhập số"])
+    fireEvent.click(screen.getByRole("button", { name: `Thêm ${name}` }));
+  focusOn("Cấu hình Ô nhập văn bản");
+  expect(screen.getByLabelText<HTMLInputElement>("Nhãn hiển thị").value).toBe(
+    "Ô nhập văn bản",
+  );
+  pressFocused("Delete");
+  expect(names()).toEqual(["Ô nhập số"]);
+});
+
+it("does not delete a widget from controls that belong to the whole page", () => {
+  openInterface("page-controls");
+  fireEvent.click(screen.getByRole("button", { name: "Thêm Ô nhập số" }));
+  for (const name of ["Kéo giãn giao diện", "Xóa tất cả"]) {
+    focusOn(name);
+    pressFocused("Delete");
+    pressFocused("Backspace");
+    expect(names()).toEqual(["Ô nhập số"]);
+  }
+  pressFocused("z", { ctrlKey: true });
+  expect(names()).toEqual([]);
+});
+
+it("keeps shortcuts working after undoing away the focused widget", () => {
+  openInterface("undo-focus");
+  fireEvent.click(screen.getByRole("button", { name: "Thêm Ô nhập số" }));
+  focusOn("Cấu hình Ô nhập số");
+  pressFocused("z", { ctrlKey: true });
+  expect(names()).toEqual([]);
+  pressFocused("y", { ctrlKey: true });
+  expect(names()).toEqual(["Ô nhập số"]);
+});
+
 it("shows the structure and selects from it", async () => {
   openInterface("outline");
   for (const name of ["Ô nhập văn bản", "Ô nhập số"])
@@ -658,6 +698,64 @@ it("selects the copy made with the button on the selection frame", () => {
   expect(screen.getByLabelText<HTMLInputElement>("Nhãn hiển thị").value).toBe(
     "Ô nhập văn bản (bản sao)",
   );
+});
+
+it("keeps shortcuts working after a drop and after the frame's copy button", () => {
+  openInterface("drop-focus");
+  fireEvent.click(screen.getByRole("button", { name: "Thêm Ô nhập văn bản" }));
+  focusOn("Kéo Ô nhập số");
+  dropBefore("Ô nhập văn bản", "Ô nhập số");
+  pressFocused("Delete");
+  expect(names()).toEqual(["Ô nhập văn bản"]);
+  act(() => (document.activeElement as HTMLElement).blur());
+  act(() => TreeNode.clone([canvasNode("Ô nhập văn bản")]));
+  pressFocused("z", { ctrlKey: true });
+  expect(names()).toEqual(["Ô nhập văn bản"]);
+});
+
+// Designable ignores a drag in the first 10 ms, and measures it in pixels.
+async function startDrag(element: Element) {
+  fireEvent.mouseDown(element, { clientX: 10, clientY: 10 });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  for (const clientX of [40, 60, 80])
+    fireEvent.mouseMove(document.body, { clientX, clientY: 60 });
+}
+const rectangle = () => document.querySelector(".dn-aux-free-selection");
+const isMoving = (name: string) =>
+  canvasNode(name).operation!.moveHelper.hasDragNodes;
+
+it("only starts a drag on something that can be moved", async () => {
+  openInterface("text-drag");
+  fireEvent.click(screen.getByRole("button", { name: "Thêm Ô nhập số" }));
+  for (const element of [
+    screen.getByLabelText("Nhãn hiển thị"),
+    document.querySelector(".interface-canvas")!,
+  ]) {
+    await startDrag(element);
+    expect(rectangle()).toBeNull();
+    fireEvent.mouseUp(document.body);
+  }
+  const card = screen.getByRole("button", { name: "Cấu hình Ô nhập số" });
+  await startDrag(card);
+  expect(isMoving("Ô nhập số")).toBe(true);
+  fireEvent.mouseUp(document.body);
+  expect(isMoving("Ô nhập số")).toBe(false);
+  await startDrag(screen.getByRole("button", { name: "Kéo Nhãn" }));
+  expect(isMoving("Ô nhập số")).toBe(true);
+  fireEvent.mouseUp(document.body);
+});
+
+it("ends a drag completely with Escape", async () => {
+  openInterface("escape-drag");
+  fireEvent.click(screen.getByRole("button", { name: "Thêm Ô nhập số" }));
+  await startDrag(screen.getByRole("button", { name: "Cấu hình Ô nhập số" }));
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(isMoving("Ô nhập số")).toBe(false);
+  fireEvent.mouseMove(document.body, { clientX: 120, clientY: 90 });
+  expect(rectangle()).toBeNull();
+  expect(document.documentElement.style.cursor).toBe("");
+  fireEvent.mouseUp(document.body);
+  expect(names()).toEqual(["Ô nhập số"]);
 });
 
 it("starts a home page from the template under a free name", () => {

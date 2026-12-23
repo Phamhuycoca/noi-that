@@ -8,7 +8,6 @@ import {
 } from "react";
 import { Button, Input, Modal, Popconfirm, Space, Tag, message } from "antd";
 import { AppstoreOutlined, ApartmentOutlined } from "@ant-design/icons";
-import { CursorStatus } from "@designable-next/core";
 import {
   ComponentTreeWidget,
   CompositePanel,
@@ -49,6 +48,7 @@ import { Item, Page } from "./designable/canvas";
 import { EditorContext, useEditor } from "./designable/context";
 import {
   arrange,
+  cancelDrag,
   createEditorEngine,
   editorOperation,
   syncTree,
@@ -119,7 +119,7 @@ export default function InterfaceEditor({
   const fileInput = useRef<HTMLInputElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [engine] = useState(createEditorEngine);
-  const { tree, selection, moveHelper } = editorOperation(engine);
+  const { tree, selection } = editorOperation(engine);
   const selectedItem = config.fields.find((entry) => entry.id === selected);
   const widgetCount = allFields(config).length;
   const dirty = saved !== JSON.stringify(config);
@@ -133,18 +133,15 @@ export default function InterfaceEditor({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
   useEffect(() => {
-    const cancelDrag = (event: globalThis.KeyboardEvent) => {
-      if (
-        event.key !== "Escape" ||
-        engine.cursor.status !== CursorStatus.Dragging
-      )
-        return;
-      moveHelper.dragEnd();
-      engine.cursor.setStyle("");
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") cancelDrag(engine);
     };
-    window.addEventListener("keydown", cancelDrag);
-    return () => window.removeEventListener("keydown", cancelDrag);
-  }, [engine, moveHelper]);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [engine]);
+  // The element in use may disappear or belong to another widget; from the
+  // canvas itself, shortcuts always reach the selected one.
+  const focusStage = () => stage.current?.focus({ preventScroll: true });
   function changeFrom(edit: (config: DesignerConfig) => DesignerConfig) {
     setHistory((previous) => {
       const current = edit(previous.current);
@@ -241,9 +238,7 @@ export default function InterfaceEditor({
       ...current,
       fields: arrange(current.fields, entries, created),
     }));
-    // The removed element may have had the focus; shortcuts must keep working.
-    if (entries.length < config.fields.length)
-      stage.current?.focus({ preventScroll: true });
+    focusStage();
   }
   function insert(items: DesignerItem[], at = config.fields.length) {
     if (!hasRoom(allFields({ ...config, fields: items }).length)) return;
@@ -307,22 +302,26 @@ export default function InterfaceEditor({
   function onShortcut(event: KeyboardEvent) {
     // Dialogs opened from here are children for React, not on the page.
     if (!event.currentTarget.contains(event.target as Node)) return;
+    const target = event.target as Element;
+    // Not from the buttons and the resize handle of the page as a whole.
+    const onWidget =
+      target === stage.current ||
+      !!target.closest(".interface-field, .dn-aux-helpers");
     const control = event.ctrlKey || event.metaKey;
     const key = event.key.toLowerCase();
     let act: (() => void) | undefined;
     if (control && key === "z") act = event.shiftKey ? redo : undo;
     else if (control && key === "y") act = redo;
+    else if (!onWidget) return;
     else if (control && key === "d") act = actions.duplicate;
     else if (event.altKey && key === "arrowup") act = () => actions.move(-1);
     else if (event.altKey && key === "arrowdown") act = () => actions.move(1);
     else if (!control && (key === "delete" || key === "backspace"))
-      act = () => {
-        actions.remove();
-        stage.current?.focus({ preventScroll: true });
-      };
+      act = actions.remove;
     if (!act) return;
     event.preventDefault();
     act();
+    focusStage();
   }
   // The design leads. The tree follows it after every change, and reports back
   // what the user drags, copies or removes in it.

@@ -73,7 +73,11 @@ export function Item(props: NodeProps) {
   // A node that was just dropped gets its item in the same update.
   if (!item) return null;
   const shared = {
-    node: { [NODE_ID]: id } as HTMLAttributes<HTMLDivElement>,
+    // Shortcuts act on the selection, so the focus has to take it along.
+    node: {
+      [NODE_ID]: id,
+      onFocus: () => select(id),
+    } as HTMLAttributes<HTMLDivElement>,
     columns: config.columns,
     selected: id === selected,
     select: () => select(id),

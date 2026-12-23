@@ -1,6 +1,7 @@
 import {
   createBehavior,
   createResource,
+  CursorStatus,
   Engine,
   GlobalRegistry,
   TreeNode,
@@ -78,6 +79,38 @@ GlobalRegistry.registerDesignerBehaviors({
   },
 });
 
+// Designable takes every mouse drag on the page for its own, even selecting text
+// in the settings, and then scrolls the canvas and draws a selection over it.
+class WidgetDragDriver extends DragDropDriver {
+  constructor(...args: ConstructorParameters<typeof DragDropDriver>) {
+    super(...args);
+    const start = this.onMouseDown;
+    this.onMouseDown = (event) =>
+      canDrag(this.engine as Engine, event.target) ? start(event) : true;
+  }
+}
+function canDrag(engine: Engine, target: EventTarget | null) {
+  if (!(target instanceof Element)) return false;
+  const {
+    nodeDragHandlerAttrName: handler,
+    nodeIdAttrName: node,
+    outlineNodeIdAttrName: outline,
+    sourceIdAttrName: source,
+  } = engine.props;
+  if (target.closest(`[${handler}], [${source}]`)) return true;
+  const element = target.closest(`[${node}], [${outline}]`);
+  const id = element?.getAttribute(node!) ?? element?.getAttribute(outline!);
+  const found = id ? engine.findNodeById(id) : undefined;
+  return !!found && found !== found.root;
+}
+export function cancelDrag(engine: Engine) {
+  if (engine.cursor.status !== CursorStatus.Dragging) return;
+  editorOperation(engine).moveHelper.dragEnd();
+  // With nothing left to drop, releasing the button is all that remains. The
+  // driver then also stops scrolling and following the mouse.
+  document.body.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+}
+
 // Without Designable's keyboard driver: it listens on the whole window, so
 // Backspace anywhere would delete the selected widget. The formula, multi-select
 // and free-resize effects are left out as well.
@@ -96,7 +129,7 @@ export const createEditorEngine = () =>
         ],
         drivers: [
           MouseMoveDriver,
-          DragDropDriver,
+          WidgetDragDriver,
           MouseClickDriver,
           ViewportResizeDriver,
           ViewportScrollDriver,
