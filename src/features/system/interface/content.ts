@@ -262,6 +262,11 @@ export function contentImages(content: object): string[] {
     .filter(Boolean);
 }
 
+// A template marks what only the author can fill in as [like this].
+export const blanks = (content: object) => [
+  ...new Set(JSON.stringify(content).match(/\[[\p{L}\p{N}][^[\]{}"]*\]/gu)),
+];
+
 export function missingContent({
   kind,
   content,

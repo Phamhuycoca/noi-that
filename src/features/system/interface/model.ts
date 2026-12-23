@@ -1,6 +1,7 @@
 import type { ISchema } from "@formily/react";
 import {
   contentImages,
+  blanks,
   missingContent,
   contentKinds,
   contentLabel,
@@ -119,8 +120,15 @@ export const configBytes = (config: DesignerConfig) =>
 // What a customer would notice as missing.
 export const unfinished = (config: DesignerConfig) =>
   allFields(config).flatMap((field) => {
-    const missing = isContent(field) && missingContent(field);
-    return missing ? [`${fieldLabel(field)}: ${missing}`] : [];
+    if (!isContent(field)) return [];
+    const open = blanks(field.content);
+    const missing = [
+      missingContent(field),
+      open.length ? `còn chỗ cần điền ${open.join(", ")}` : "",
+    ].filter(Boolean);
+    return missing.length
+      ? [`${fieldLabel(field)}: ${missing.join("; ")}`]
+      : [];
   });
 export const emptyConfig: DesignerConfig = {
   version: 1,

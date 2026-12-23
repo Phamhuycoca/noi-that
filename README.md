@@ -97,12 +97,12 @@ Hỗ trợ ô văn bản, nhiều dòng, số, lựa chọn, ngày tháng và c�
 
 ### Đăng trang cho khách xem
 
-1. Thiết kế giao diện, bấm **Lưu cấu hình** rồi **Xuất bản**. Orbit tạo link dạng `/p/<mã>`; ai có link đều xem được, không cần đăng nhập.
+1. Thiết kế giao diện, hoặc bấm **Tạo từ mẫu trang chủ** để có sẵn một trang chủ và thay các chỗ trong ngoặc vuông như `[Tên xưởng]`. Bấm **Lưu cấu hình** rồi **Xuất bản**. Orbit tạo link dạng `/p/<mã>`; ai có link đều xem được, không cần đăng nhập.
 2. Sửa bản nháp không làm đổi trang khách đang xem. Lưu rồi bấm **Cập nhật bản đăng** để đưa thay đổi lên cùng link cũ.
 3. **Ngừng đăng** làm link hết hiệu lực ngay; đăng lại sẽ có link mới. Xóa giao diện cũng ngừng trang của nó.
 4. Tab **Trang đã đăng** liệt kê các trang của tài khoản, kể cả khi bản nháp nằm ở trình duyệt khác. Tài khoản `admin` thấy và ngừng được mọi trang. Chỉ vai trò có quyền Hệ thống mới đăng được.
 
-Trang khách chỉ để xem: ô nhập liệu trên trang không gửi dữ liệu đi đâu. Không đăng được giao diện có ô mật khẩu. Trước khi đăng, Orbit liệt kê nút chưa có link và ảnh còn trống. Ảnh nhận JPEG, PNG, WebP tối đa 5 MB và được bỏ thông tin kèm theo như vị trí GPS; ai có địa chỉ ảnh đều xem được, kể cả khi trang đã ngừng đăng. Giới hạn 100 trang, 500 ảnh, mỗi trang 200 KB. Trang và ảnh nằm trong SQLite nên có trong bản sao lưu; bản nháp thì không.
+Trang khách chỉ để xem: ô nhập liệu trên trang không gửi dữ liệu đi đâu. Không đăng được giao diện có ô mật khẩu. Trước khi đăng, Orbit liệt kê nút chưa có link, ảnh còn trống và chỗ còn trong ngoặc vuông. Ảnh nhận JPEG, PNG, WebP tối đa 5 MB và được bỏ thông tin kèm theo như vị trí GPS; ai có địa chỉ ảnh đều xem được, kể cả khi trang đã ngừng đăng. Giới hạn 100 trang, 500 ảnh, mỗi trang 200 KB. Trang và ảnh nằm trong SQLite nên có trong bản sao lưu; bản nháp thì không.
 
 Link dùng địa chỉ đang mở Orbit. Mở bằng `localhost` thì link chỉ xem được trên máy đó. Để máy khác trong mạng nội bộ xem được, chạy `npm run build` rồi `npm run preview -- --host`, mở Orbit bằng địa chỉ mạng của máy và sao chép lại link. Cách này cũng mở màn hình đăng nhập nội bộ cho cả mạng đó, nên chỉ dùng trong mạng tin cậy và đặt `ADMIN_PASSWORD` mạnh. Không dùng `npm run dev` cho việc này và không đưa ra Internet; khách ở ngoài cần máy chủ riêng.
 

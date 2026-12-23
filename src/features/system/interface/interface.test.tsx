@@ -659,3 +659,29 @@ it("selects the copy made with the button on the selection frame", () => {
     "Ô nhập văn bản (bản sao)",
   );
 });
+
+it("starts a home page from the template under a free name", () => {
+  render(<InterfaceDesigner user="home" />);
+  const start = () =>
+    fireEvent.click(
+      screen.getByRole("button", { name: "Tạo từ mẫu trang chủ" }),
+    );
+  const title = () =>
+    screen.getByLabelText<HTMLInputElement>("Tên biểu mẫu").value;
+  start();
+  expect(title()).toBe("Trang chủ");
+  expect(
+    screen.getByRole("button", { name: "Cấu hình khối Câu hỏi thường gặp" }),
+  ).toBeTruthy();
+  saveInterface("home");
+  fireEvent.click(screen.getByRole("button", { name: "Danh sách" }));
+  start();
+  expect(title()).toBe("Trang chủ 2");
+  saveInterface("home");
+  fireEvent.click(screen.getByRole("button", { name: "Danh sách" }));
+  expect(screen.getAllByRole("article")).toHaveLength(2);
+  fireEvent.click(screen.getByRole("tab", { name: /^Component của tôi/ }));
+  expect(
+    screen.queryByRole("button", { name: "Tạo từ mẫu trang chủ" }),
+  ).toBeNull();
+});

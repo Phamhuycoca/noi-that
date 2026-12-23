@@ -30,6 +30,7 @@ import {
   type Library,
   type LibraryItem,
 } from "./library";
+import { homeTemplate } from "./homeTemplate";
 import { post } from "./api";
 import { PublishControls } from "./PublishControls";
 import { PublishedPages } from "./PublishedPages";
@@ -135,6 +136,18 @@ export default function InterfaceDesigner({ user }: { user: string }) {
     const config = { ...entry.config, title, fields: copyFields(entry.config) };
     save(newItem(entry.kind, config), config);
   }
+  function startHome() {
+    const config = homeTemplate();
+    const taken = new Set(
+      library.items
+        .filter((entry) => entry.kind === "interface")
+        .map((entry) => entry.config.title.toLocaleLowerCase()),
+    );
+    const name = config.title;
+    for (let n = 2; taken.has(config.title.toLocaleLowerCase()); n++)
+      config.title = `${name} ${n}`;
+    setEditing(newItem("interface", config));
+  }
   async function remove(entry: LibraryItem) {
     if (entry.kind === "interface") {
       // Never leave a page public without its owner noticing.
@@ -219,13 +232,18 @@ export default function InterfaceDesigner({ user }: { user: string }) {
                 diện để gửi link cho khách xem.
               </p>
             </div>
-            <Button
-              type="primary"
-              icon={<PlusOutlined aria-hidden />}
-              onClick={() => setEditing(newItem(kind))}
-            >
-              {kind === "interface" ? "Tạo giao diện" : "Tạo component"}
-            </Button>
+            <Space wrap>
+              {tab === "interface" && (
+                <Button onClick={startHome}>Tạo từ mẫu trang chủ</Button>
+              )}
+              <Button
+                type="primary"
+                icon={<PlusOutlined aria-hidden />}
+                onClick={() => setEditing(newItem(kind))}
+              >
+                {kind === "interface" ? "Tạo giao diện" : "Tạo component"}
+              </Button>
+            </Space>
           </div>
           <Tabs
             activeKey={tab}
