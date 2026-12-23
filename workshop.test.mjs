@@ -347,6 +347,21 @@ try {
     name: "Đổi kích thước Ô nhập văn bản",
   });
   await corner.scrollIntoViewIfNeeded();
+  const level = center(await corner.boundingBox());
+  await page
+    .getByRole("button", { name: "Cấu hình Ô nhập văn bản", exact: true })
+    .click();
+  // A hand never drags perfectly level; the height must stay automatic.
+  await drag(level, { x: level.x + 100, y: level.y + 3 });
+  assert.ok((await card.boundingBox()).width > cardBefore.width + 40);
+  assert.equal(
+    await page
+      .getByLabel("Chiều cao widget (px)", { exact: true })
+      .inputValue(),
+    "",
+    "a width drag froze the height",
+  );
+  await page.getByRole("button", { name: "Hoàn tác", exact: true }).click();
   const grip = center(await corner.boundingBox());
   await drag(grip, { x: grip.x + 100, y: grip.y + 60 });
   const after = await control.boundingBox();
@@ -402,6 +417,29 @@ try {
   assert.equal(await page.locator(".interface-field").count(), 1);
   const placedInput = await placed.locator("input").first().boundingBox();
   assert.ok(Math.abs(placedInput.height - after.height) <= 2);
+  await page
+    .getByRole("button", { name: "Thêm Ô nhập văn bản", exact: true })
+    .click();
+  const mover = page.getByRole("button", {
+    name: "Di chuyển Ô nhập văn bản",
+    exact: true,
+  });
+  await mover.scrollIntoViewIfNeeded();
+  const from = center(await mover.boundingBox());
+  const over = center(await placed.boundingBox());
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(over.x, over.y, { steps: 20 });
+  const transforms = await page
+    .locator(".interface-field")
+    .evaluateAll((cards) => cards.map((element) => element.style.transform));
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  assert.ok(transforms.some((value) => value.includes("translate")));
+  assert.ok(
+    transforms.every((value) => !value.includes("scale")),
+    `cards were stretched while reordering: ${transforms}`,
+  );
   await page.getByRole("button", { name: "Lưu cấu hình", exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   await placed.waitFor();

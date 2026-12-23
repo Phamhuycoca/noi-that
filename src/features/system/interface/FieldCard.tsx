@@ -56,7 +56,8 @@ export function FieldCard({
       }}
       className={`interface-field ${selected ? "is-selected" : ""}`}
       style={{
-        transform: CSS.Transform.toString(transform),
+        // Cards differ in size; scaling them to fit each other distorts them.
+        transform: CSS.Translate.toString(transform),
         transition,
         opacity: isDragging ? 0.45 : 1,
         gridColumn: `span ${span}`,
@@ -101,6 +102,7 @@ export function FieldCard({
         className="interface-field-corner"
         label={`Đổi kích thước ${field.title}`}
         keyStep={{ width: 1, height: 8 }}
+        heightDeadZone={8}
         read={() => ({
           width: fieldSpan(field, columns),
           height: Math.max(

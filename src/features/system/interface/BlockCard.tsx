@@ -46,7 +46,8 @@ export function BlockCard({
       }}
       className={`interface-field interface-block ${selected ? "is-selected" : ""}`}
       style={{
-        transform: CSS.Transform.toString(transform),
+        // Cards differ in size; scaling them to fit each other distorts them.
+        transform: CSS.Translate.toString(transform),
         transition,
         opacity: isDragging ? 0.45 : 1,
         gridColumn: `span ${draftSpan ?? fieldSpan(block, columns)}`,

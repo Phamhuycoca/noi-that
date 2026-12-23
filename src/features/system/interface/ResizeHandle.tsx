@@ -12,6 +12,7 @@ export function ResizeHandle({
   commit,
   horizontal = false,
   keyStep,
+  heightDeadZone = 0,
   className = "",
 }: {
   label: string;
@@ -21,6 +22,8 @@ export function ResizeHandle({
   commit: (size: Size, start: Size) => void;
   horizontal?: boolean;
   keyStep?: Size;
+  // Vertical drift to ignore, so a mostly level drag changes only the width.
+  heightDeadZone?: number;
   className?: string;
 }) {
   const drag = useRef<{
@@ -29,6 +32,7 @@ export function ResizeHandle({
     start: Size;
     latest: Size;
     limits: ResizeBounds;
+    heightUnlocked: boolean;
   } | null>(null);
   function clamp(size: Size, limits: ResizeBounds): Size {
     return {
@@ -62,6 +66,7 @@ export function ResizeHandle({
           start,
           latest: start,
           limits: bounds(),
+          heightUnlocked: heightDeadZone === 0,
         };
         event.currentTarget.setPointerCapture(event.pointerId);
       }}
@@ -69,12 +74,15 @@ export function ResizeHandle({
         const current = drag.current;
         if (!current) return;
         const scale = current.limits.pixelsPerUnit ?? 1;
+        if (Math.abs(event.clientY - current.y) >= heightDeadZone)
+          current.heightUnlocked = true;
         current.latest = clamp(
           {
             width: current.start.width + (event.clientX - current.x) / scale,
-            height: horizontal
-              ? current.start.height
-              : current.start.height + (event.clientY - current.y),
+            height:
+              horizontal || !current.heightUnlocked
+                ? current.start.height
+                : current.start.height + (event.clientY - current.y),
           },
           current.limits,
         );
