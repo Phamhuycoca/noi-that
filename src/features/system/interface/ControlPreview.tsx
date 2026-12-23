@@ -10,10 +10,12 @@ import {
   Slider,
   Rate,
 } from "antd";
-import { controlStyle, textRows, type DesignerField } from "./model";
+import { controlStyle, isContent, textRows, type DesignerField } from "./model";
+import { ContentView } from "./ContentView";
 
 // The canvas shows real Ant Design controls. The surrounding card owns selection.
 export function ControlPreview({ field }: { field: DesignerField }) {
+  if (isContent(field)) return <ContentView {...field} still />;
   const props = {
     placeholder: field.placeholder || undefined,
     style: controlStyle(field),

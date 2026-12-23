@@ -3,7 +3,9 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
   COMPONENT_COLUMNS,
+  fieldLabel,
   fieldSpan,
+  isContent,
   frameHeight,
   gridGap,
   type DesignerBlock,
@@ -88,12 +90,14 @@ export function BlockCard({
                 gridColumn: `span ${fieldSpan(field, COMPONENT_COLUMNS)}`,
               }}
             >
-              <div className="interface-block-label">
-                {field.required && (
-                  <span className="interface-required">* </span>
-                )}
-                {field.title || "Chưa đặt nhãn"}
-              </div>
+              {!isContent(field) && (
+                <div className="interface-block-label">
+                  {field.required && (
+                    <span className="interface-required">* </span>
+                  )}
+                  {fieldLabel(field)}
+                </div>
+              )}
               <div style={{ minHeight: frameHeight(field) }}>
                 <ControlPreview field={field} />
               </div>

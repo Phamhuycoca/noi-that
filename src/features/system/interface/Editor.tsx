@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -34,7 +34,10 @@ import {
 import { HolderOutlined, PlusOutlined } from "@ant-design/icons";
 import {
   components,
-  controlNames,
+  fieldLabel,
+  isContent,
+  kindName,
+  makeWidget,
   hasOptions,
   allFields,
   isBlock,
@@ -44,17 +47,19 @@ import {
   MIN_HEIGHT,
   minSpan,
   gridGap,
-  makeField,
   parseConfig,
   toSchema,
   validName,
   type ComponentKind,
   type DesignerConfig,
-  type DesignerField,
+  type ContentField,
+  type InputField,
   type DesignerBlock,
   type DesignerItem,
 } from "./model";
 import { Renderer } from "./Renderer";
+import { contentKinds, type ContentKind } from "./content";
+import { ContentSettings } from "./ContentSettings";
 import { BlockCard } from "./BlockCard";
 import { FieldCard } from "./FieldCard";
 import { ResizeHandle, type Size } from "./ResizeHandle";
@@ -67,7 +72,11 @@ import {
 } from "./library";
 import "./styles.css";
 
-function PaletteItem({ kind, add }: { kind: ComponentKind; add: () => void }) {
+type WidgetKind = ComponentKind | ContentKind;
+const isContentKind = (kind: WidgetKind): kind is ContentKind =>
+  Object.hasOwn(contentKinds, kind);
+function PaletteItem({ kind, add }: { kind: WidgetKind; add: () => void }) {
+  const name = isContentKind(kind) ? contentKinds[kind] : components[kind];
   const { setNodeRef, attributes, listeners, isDragging } = useDraggable({
     id: `palette:${kind}`,
     data: { kind },
@@ -80,23 +89,23 @@ function PaletteItem({ kind, add }: { kind: ComponentKind; add: () => void }) {
     >
       <button
         className="interface-drag"
-        aria-label={`Kéo ${components[kind]}`}
+        aria-label={`Kéo ${name}`}
         {...attributes}
         {...listeners}
       >
         <HolderOutlined />{" "}
         <span>
-          {controlNames[kind]}
-          <small className="interface-control-description">
-            {components[kind]}
-          </small>
+          {kindName(kind)}
+          {!isContentKind(kind) && (
+            <small className="interface-control-description">{name}</small>
+          )}
         </span>
       </button>
       <Button
         type="text"
         size="small"
         icon={<PlusOutlined />}
-        aria-label={`Thêm ${components[kind]}`}
+        aria-label={`Thêm ${name}`}
         onClick={add}
       />
     </div>
@@ -182,6 +191,26 @@ function Canvas({
     </div>
   );
 }
+// Remounted per widget, so half-typed text never moves to another one.
+function ContentPanel({
+  field,
+  update,
+}: {
+  field: ContentField;
+  update: (
+    id: string,
+    edit: (content: ContentField["content"]) => ContentField["content"],
+  ) => void;
+}) {
+  return (
+    <ContentSettings
+      key={field.id}
+      kind={field.kind}
+      content={field.content}
+      update={(edit) => update(field.id, edit as Parameters<typeof update>[1])}
+    />
+  );
+}
 function spanOptions(
   item: Parameters<typeof fieldSpan>[0],
   columns: DesignerConfig["columns"],
@@ -237,6 +266,7 @@ export default function InterfaceEditor({
   const [selected, setSelected] = useState<string | undefined>(
     item.kind === "component" ? item.config.fields[0]?.id : undefined,
   );
+  const [inner, setInner] = useState<string>();
   const [modal, setModal] = useState<"preview" | "json">();
   const [msg, context] = message.useMessage();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -245,6 +275,9 @@ export default function InterfaceEditor({
     selectedItem && isBlock(selectedItem) ? selectedItem : undefined;
   const field =
     selectedItem && !isBlock(selectedItem) ? selectedItem : undefined;
+  const blockContents = block?.fields.filter(isContent) ?? [];
+  const innerContent =
+    blockContents.find((item) => item.id === inner) ?? blockContents[0];
   const widgetCount = allFields(config).length;
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -278,9 +311,9 @@ export default function InterfaceEditor({
     );
     return false;
   }
-  function add(kind: ComponentKind, at = config.fields.length) {
+  function add(kind: WidgetKind, at = config.fields.length) {
     if (!hasRoom(1)) return;
-    const added = makeField(kind),
+    const added = makeWidget(kind),
       fields = [...config.fields];
     if (isComponent && !added.fullWidth) added.columnSpan = 6;
     fields.splice(at, 0, added);
@@ -289,7 +322,7 @@ export default function InterfaceEditor({
   }
   function patchItem(
     id: string | undefined,
-    values: Partial<DesignerField> | Pick<DesignerBlock, "title">,
+    values: Partial<InputField> | Pick<DesignerBlock, "title">,
   ) {
     change({
       ...config,
@@ -298,11 +331,35 @@ export default function InterfaceEditor({
       ),
     });
   }
-  const patch = (values: Partial<DesignerField>) => patchItem(selected, values);
+  // Works on the latest state, so a finished upload cannot undo newer edits.
+  function updateContent(
+    id: string,
+    edit: (content: ContentField["content"]) => ContentField["content"],
+  ) {
+    const apply = <T extends DesignerItem>(item: T): T =>
+      item.id === id && isContent(item)
+        ? { ...item, content: edit(item.content) }
+        : item;
+    setHistory((previous) => {
+      if (!allFields(previous.current).some((field) => field.id === id))
+        return previous;
+      const fields = previous.current.fields.map((item) =>
+        isBlock(item)
+          ? { ...item, fields: item.fields.map(apply) }
+          : apply(item),
+      );
+      return {
+        past: [...previous.past, previous.current].slice(-50),
+        current: { ...previous.current, fields },
+        future: [],
+      };
+    });
+  }
+  const patch = (values: Partial<InputField>) => patchItem(selected, values);
   function duplicate(source: DesignerItem, index: number) {
     if (!hasRoom(isBlock(source) ? source.fields.length : 1)) return;
     const [copy] = copyFields({ ...config, fields: [source] });
-    copy.title = `${source.title.slice(0, 110)} (bản sao)`;
+    if (!isContent(copy)) copy.title = `${copy.title.slice(0, 110)} (bản sao)`;
     const fields = [...config.fields];
     fields.splice(index + 1, 0, copy);
     change({ ...config, fields });
@@ -330,7 +387,7 @@ export default function InterfaceEditor({
         addTemplate(template, index < 0 ? config.fields.length : index);
     } else if (active.data.current?.kind)
       add(
-        active.data.current.kind as ComponentKind,
+        active.data.current.kind as WidgetKind,
         index < 0 ? config.fields.length : index,
       );
     else move(String(active.id), index < 0 ? config.fields.length - 1 : index);
@@ -462,7 +519,7 @@ export default function InterfaceEditor({
         onDragStart={({ active }) =>
           setDragLabel(
             active.data.current?.kind
-              ? controlNames[active.data.current.kind as ComponentKind]
+              ? kindName(active.data.current.kind as WidgetKind)
               : templates.find(
                   (template) => template.id === active.data.current?.templateId,
                 )?.config.title,
@@ -471,12 +528,21 @@ export default function InterfaceEditor({
       >
         <div className="interface-workspace">
           <aside className="interface-panel">
-            <h3>Control Ant Design</h3>
-            <div className="interface-basic-controls">
-              {(Object.keys(components) as ComponentKind[]).map((kind) => (
-                <PaletteItem key={kind} kind={kind} add={() => add(kind)} />
-              ))}
-            </div>
+            {(
+              [
+                ["Nội dung", Object.keys(contentKinds)],
+                ["Nhập liệu", Object.keys(components)],
+              ] as [string, WidgetKind[]][]
+            ).map(([name, kinds]) => (
+              <Fragment key={name}>
+                <h3>{name}</h3>
+                <div className="interface-basic-controls">
+                  {kinds.map((kind) => (
+                    <PaletteItem key={kind} kind={kind} add={() => add(kind)} />
+                  ))}
+                </div>
+              </Fragment>
+            ))}
             <h3>Component đã lưu</h3>
             {templates.length ? (
               templates.map((template) => (
@@ -679,70 +745,101 @@ export default function InterfaceEditor({
                     patch({ columnSpan, fullWidth: false })
                   }
                 />
+                {innerContent && (
+                  <>
+                    <h3>Nội dung trong khối</h3>
+                    <label htmlFor="interface-inner">Widget cần sửa</label>
+                    <Select
+                      id="interface-inner"
+                      value={innerContent.id}
+                      options={blockContents.map((item, index) => ({
+                        value: item.id,
+                        label: `${index + 1}. ${kindName(item.kind)}: ${fieldLabel(item)}`,
+                      }))}
+                      onChange={setInner}
+                    />
+                    <ContentPanel field={innerContent} update={updateContent} />
+                  </>
+                )}
                 <p className="interface-help">
-                  Sửa widget trong màn hình component rồi thêm lại khối.
+                  {innerContent
+                    ? "Muốn đổi kích thước, thứ tự hoặc ô nhập liệu, hãy sửa trong màn hình component rồi thêm lại khối."
+                    : "Sửa widget trong màn hình component rồi thêm lại khối."}
                 </p>
               </>
             ) : field ? (
               <>
-                <Tag>{controlNames[field.kind]}</Tag>
+                <Tag>{kindName(field.kind)}</Tag>
                 <Button
                   onClick={() =>
                     setComponentDraft({
                       ...config,
-                      title: field.title,
+                      title: fieldLabel(field),
                       fields: [field],
                     })
                   }
                 >
                   Lưu trường thành component
                 </Button>
-                <label htmlFor="interface-field-title">Nhãn hiển thị</label>
-                <Input
-                  id="interface-field-title"
-                  value={field.title}
-                  maxLength={120}
-                  onChange={(e) => patch({ title: e.target.value })}
-                />
-                <label htmlFor="interface-field-name">Tên trường dữ liệu</label>
-                <Input
-                  key={field.id + field.name}
-                  id="interface-field-name"
-                  defaultValue={field.name}
-                  maxLength={64}
-                  onBlur={(e) => {
-                    const name = e.target.value.trim();
-                    if (name === field.name) return;
-                    if (
-                      !validName(name) ||
-                      allFields(config).some(
-                        (f) => f.id !== field.id && f.name === name,
-                      )
-                    ) {
-                      msg.warning(
-                        "Tên phải duy nhất, bắt đầu bằng chữ, chỉ chứa chữ không dấu, số và dấu gạch dưới.",
-                      );
-                      e.target.value = field.name;
-                      return;
-                    }
-                    patch({ name });
-                  }}
-                />
-                <label htmlFor="interface-placeholder">Gợi ý nhập liệu</label>
-                <Input
-                  id="interface-placeholder"
-                  value={field.placeholder}
-                  maxLength={300}
-                  onChange={(e) => patch({ placeholder: e.target.value })}
-                />
-                <div className="interface-setting-row">
-                  <label htmlFor="interface-required">Bắt buộc</label>
-                  <Switch
-                    id="interface-required"
-                    checked={field.required}
-                    onChange={(required) => patch({ required })}
-                  />
-                </div>
+                {isContent(field) ? (
+                  <ContentPanel field={field} update={updateContent} />
+                ) : (
+                  <>
+                    <label htmlFor="interface-field-title">Nhãn hiển thị</label>
+                    <Input
+                      id="interface-field-title"
+                      value={field.title}
+                      maxLength={120}
+                      onChange={(e) => patch({ title: e.target.value })}
+                    />
+                    <label htmlFor="interface-field-name">
+                      Tên trường dữ liệu
+                    </label>
+                    <Input
+                      key={field.id + field.name}
+                      id="interface-field-name"
+                      defaultValue={field.name}
+                      maxLength={64}
+                      onBlur={(e) => {
+                        const name = e.target.value.trim();
+                        if (name === field.name) return;
+                        if (
+                          !validName(name) ||
+                          allFields(config).some(
+                            (f) =>
+                              !isContent(f) &&
+                              f.id !== field.id &&
+                              f.name === name,
+                          )
+                        ) {
+                          msg.warning(
+                            "Tên phải duy nhất, bắt đầu bằng chữ, chỉ chứa chữ không dấu, số và dấu gạch dưới.",
+                          );
+                          e.target.value = field.name;
+                          return;
+                        }
+                        patch({ name });
+                      }}
+                    />
+                    <label htmlFor="interface-placeholder">
+                      Gợi ý nhập liệu
+                    </label>
+                    <Input
+                      id="interface-placeholder"
+                      value={field.placeholder}
+                      maxLength={300}
+                      onChange={(e) => patch({ placeholder: e.target.value })}
+                    />
+                    <div className="interface-setting-row">
+                      <label htmlFor="interface-required">Bắt buộc</label>
+                      <Switch
+                        id="interface-required"
+                        checked={field.required}
+                        onChange={(required) => patch({ required })}
+                      />
+                    </div>
+                  </>
+                )}
                 <div className="interface-setting-row">
                   <label htmlFor="interface-width">Chiếm toàn bộ hàng</label>
                   <Switch
@@ -782,7 +879,7 @@ export default function InterfaceEditor({
                 >
                   Chiều cao tự động
                 </Button>
-                {hasOptions(field.kind) && (
+                {!isContent(field) && hasOptions(field.kind) && (
                   <>
                     <label htmlFor="interface-options">
                       Lựa chọn (mỗi dòng một giá trị)

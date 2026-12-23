@@ -295,6 +295,73 @@
 .interface-form-cell.has-frame .ant-formily-item-control-content-component {
   min-height: var(--interface-frame) !important;
 }
+.interface-field-sample.is-content {
+  background: #fff;
+  color: inherit;
+}
+.interface-error {
+  margin: 0;
+  color: #dc2626;
+  font-size: 13px;
+}
+.interface-list-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+.interface-form-cell > [class^="content-"],
+.interface-form-cell > .ant-alert,
+.interface-form-cell > .ant-collapse,
+.interface-form-cell > .ant-descriptions,
+.interface-form-cell > .ant-table-wrapper {
+  margin-bottom: 20px;
+}
+.ant-typography.content-heading {
+  margin-top: 0;
+  overflow-wrap: anywhere;
+}
+.content-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+.content-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.content-image,
+.content-image-empty {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+}
+.content-image-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: #e2e8f0;
+  color: #475569;
+  text-align: center;
+  overflow: hidden;
+}
+.content-product .ant-card-cover > * {
+  border-radius: 8px 8px 0 0;
+}
+.content-product h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.content-price {
+  margin-bottom: 8px;
+  color: #5146e5;
+  font-weight: 600;
+}
 .interface-json {
   background: #f8fafc;
   padding: 16px;

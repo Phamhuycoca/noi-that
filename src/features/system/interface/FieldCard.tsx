@@ -2,7 +2,9 @@ import { useRef, useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
-  controlNames,
+  fieldLabel,
+  isContent,
+  kindName,
   fieldSpan,
   frameHeight,
   MAX_HEIGHT,
@@ -35,6 +37,7 @@ export function FieldCard({
   resize: (change: SizeChange) => void;
 } & CardActions) {
   const { select } = actions;
+  const label = fieldLabel(field);
   const cardRef = useRef<HTMLDivElement>(null);
   const controlRef = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<SizeChange>();
@@ -64,18 +67,20 @@ export function FieldCard({
       }}
     >
       <CardBar
-        name={field.title}
+        name={label}
         title={
           <>
-            {field.required && <span className="interface-required">* </span>}
-            {field.title || "Chưa đặt nhãn"}
+            {!isContent(field) && field.required && (
+              <span className="interface-required">* </span>
+            )}
+            {label}
           </>
         }
         drag={{ ...attributes, ...listeners }}
         {...actions}
       />
       <div
-        className={`interface-field-sample sample-${field.kind}`}
+        className={`interface-field-sample sample-${field.kind} ${isContent(field) ? "is-content" : ""}`}
         role="button"
         tabIndex={0}
         onKeyDown={(event) => {
@@ -85,7 +90,7 @@ export function FieldCard({
           }
         }}
         onClick={select}
-        aria-label={`Cấu hình ${field.title}`}
+        aria-label={`Cấu hình ${label}`}
       >
         <div
           ref={controlRef}
@@ -96,11 +101,12 @@ export function FieldCard({
         </div>
       </div>
       <small>
-        {controlNames[field.kind]} · {field.name}
+        {kindName(field.kind)}
+        {!isContent(field) && ` · ${field.name}`}
       </small>
       <ResizeHandle
         className="interface-field-corner"
-        label={`Đổi kích thước ${field.title}`}
+        label={`Đổi kích thước ${label}`}
         keyStep={{ width: 1, height: 8 }}
         heightDeadZone={8}
         read={() => ({

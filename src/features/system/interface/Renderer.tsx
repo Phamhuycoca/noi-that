@@ -16,7 +16,14 @@ import { TimePicker } from "@designable-next/formily-antd-v6/lib/time-picker/ind
 import { Button, message, Slider as AntSlider, Rate as AntRate } from "antd";
 const Slider = connect(AntSlider);
 const Rate = connect(AntRate);
-import { gridGap, toSchema, type DesignerConfig } from "./model";
+import {
+  allFields,
+  gridGap,
+  isContent,
+  toSchema,
+  type DesignerConfig,
+} from "./model";
+import { ContentView } from "./ContentView";
 import "./styles.css";
 
 function Grid({
@@ -92,10 +99,20 @@ const SchemaField = createSchemaField({
     Rate,
     Grid,
     Cell,
+    ContentView,
   },
 });
 
-export function Renderer({ config }: { config: DesignerConfig }) {
+export function Renderer({
+  config,
+  readOnly = false,
+}: {
+  config: DesignerConfig;
+  // Customers only read: nothing they type is sent anywhere.
+  readOnly?: boolean;
+}) {
+  const canCheck =
+    !readOnly && allFields(config).some((field) => !isContent(field));
   const form = useMemo(() => createForm(), []);
   const [msg, context] = message.useMessage();
   return (
@@ -103,23 +120,25 @@ export function Renderer({ config }: { config: DesignerConfig }) {
       {context}
       <Form form={form} layout="vertical">
         <SchemaField schema={toSchema(config)} />
-        <Button
-          type="primary"
-          onClick={() => {
-            void form
-              .submit()
-              .then(() =>
-                msg.success(
-                  "Dữ liệu hợp lệ. Đây là bản xem trước, dữ liệu chưa được gửi lên máy chủ.",
-                ),
-              )
-              .catch(() =>
-                msg.warning("Vui lòng kiểm tra các trường bắt buộc."),
-              );
-          }}
-        >
-          Kiểm tra biểu mẫu
-        </Button>
+        {canCheck && (
+          <Button
+            type="primary"
+            onClick={() => {
+              void form
+                .submit()
+                .then(() =>
+                  msg.success(
+                    "Dữ liệu hợp lệ. Đây là bản xem trước, dữ liệu chưa được gửi lên máy chủ.",
+                  ),
+                )
+                .catch(() =>
+                  msg.warning("Vui lòng kiểm tra các trường bắt buộc."),
+                );
+            }}
+          >
+            Kiểm tra biểu mẫu
+          </Button>
+        )}
       </Form>
     </>
   );

@@ -14,7 +14,12 @@ import {
 import { PlusOutlined, SearchOutlined } from "@ant-design/icons";
 import InterfaceEditor from "./Editor";
 import { Renderer } from "./Renderer";
-import { allFields, parseConfig, type DesignerConfig } from "./model";
+import {
+  allFields,
+  fieldLabel,
+  parseConfig,
+  type DesignerConfig,
+} from "./model";
 import {
   copyFields,
   emptyLibrary,
@@ -230,9 +235,7 @@ export default function InterfaceDesigner({ user }: { user: string }) {
                     {allFields(entry.config)
                       .slice(0, 4)
                       .map((field) => (
-                        <span key={field.id}>
-                          {field.title || "Chưa đặt nhãn"}
-                        </span>
+                        <span key={field.id}>{fieldLabel(field)}</span>
                       ))}
                     {allFields(entry.config).length > 4 && (
                       <span>+{allFields(entry.config).length - 4} trường</span>

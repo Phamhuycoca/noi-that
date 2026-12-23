@@ -4,7 +4,10 @@ import {
   emptyConfig,
   fieldSpan,
   isBlock,
+  isContent,
   makeField,
+  makeWidget,
+  newId,
   parseConfig,
   type DesignerBlock,
   type DesignerConfig,
@@ -21,13 +24,14 @@ export type LibraryItem = {
 export type Library = { version: 2; items: LibraryItem[] };
 export const emptyLibrary: Library = { version: 2, items: [] };
 function copyField(field: DesignerField): DesignerField {
+  if (isContent(field)) return { ...structuredClone(field), id: newId() };
   const { id, name } = makeField(field.kind);
   return { ...field, id, name, options: [...field.options] };
 }
 export function copyFields(config: DesignerConfig): DesignerItem[] {
   return config.fields.map((item) =>
     isBlock(item)
-      ? { ...item, id: crypto.randomUUID(), fields: item.fields.map(copyField) }
+      ? { ...item, id: newId(), fields: item.fields.map(copyField) }
       : copyField(item),
   );
 }
@@ -71,7 +75,7 @@ export function toInterfaceConfig(config: DesignerConfig): DesignerConfig {
 }
 export function toBlock(config: DesignerConfig): DesignerBlock {
   return {
-    id: crypto.randomUUID(),
+    id: newId(),
     kind: "Block",
     title: config.title,
     fullWidth: true,
@@ -85,7 +89,7 @@ export function instantiate(config: DesignerConfig): DesignerItem[] {
   return [
     {
       ...copyField(fields[0]),
-      fullWidth: makeField(fields[0].kind).fullWidth,
+      fullWidth: makeWidget(fields[0].kind).fullWidth,
       columnSpan: undefined,
     },
   ];
@@ -95,7 +99,7 @@ export function newItem(
   config?: DesignerConfig,
 ): LibraryItem {
   return {
-    id: crypto.randomUUID(),
+    id: newId(),
     kind,
     updatedAt: new Date().toISOString(),
     config: config

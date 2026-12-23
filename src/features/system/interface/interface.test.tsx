@@ -19,6 +19,7 @@ import {
   type ComponentKind,
   type DesignerConfig,
   type DesignerField,
+  type InputField,
 } from "./model";
 
 afterEach(() => {
@@ -362,7 +363,9 @@ it("adds a component twice as whole, independent blocks", () => {
   expect(blocks()).toHaveLength(2);
   const config = saveInterface("blocks");
   expect(config.fields.map((item) => item.kind)).toEqual(["Block", "Block"]);
-  expect(new Set(allFields(config).map((field) => field.name)).size).toBe(4);
+  expect(
+    new Set(allFields(config).map((field) => (field as InputField).name)).size,
+  ).toBe(4);
 });
 
 it("removes, restores and duplicates a whole block", () => {
@@ -377,7 +380,9 @@ it("removes, restores and duplicates a whole block", () => {
   );
   expect(blocks()).toHaveLength(2);
   const config = saveInterface("block-actions");
-  expect(new Set(allFields(config).map((field) => field.name)).size).toBe(4);
+  expect(
+    new Set(allFields(config).map((field) => (field as InputField).name)).size,
+  ).toBe(4);
 });
 
 it("resizes a selected block by interface columns", () => {

@@ -7,7 +7,7 @@ import {
   parseConfig,
   type DesignerBlock,
   type DesignerConfig,
-  type DesignerField,
+  type InputField,
 } from "./model";
 import {
   copyFields,
@@ -26,13 +26,12 @@ describe("saved interface and component library", () => {
     const first = copyFields(config),
       second = copyFields(config);
     expect(
-      new Set(
-        [...first, ...second].map((field) => (field as DesignerField).name),
-      ).size,
+      new Set([...first, ...second].map((field) => (field as InputField).name))
+        .size,
     ).toBe(4);
-    (first[0] as DesignerField).options.push("New option");
+    (first[0] as InputField).options.push("New option");
     expect(config.fields[0].options).toHaveLength(2);
-    expect((second[0] as DesignerField).options).toHaveLength(2);
+    expect((second[0] as InputField).options).toHaveLength(2);
   });
   it("round trips a mixed library and rejects duplicate records and invalid nested configs", () => {
     const item = newItem("interface");
@@ -97,7 +96,10 @@ describe("component layout", () => {
       "Khách hàng",
     ]);
     const config = parseConfig({ ...emptyConfig, fields });
-    expect(new Set(allFields(config).map((field) => field.name)).size).toBe(4);
+    expect(
+      new Set(allFields(config).map((field) => (field as InputField).name))
+        .size,
+    ).toBe(4);
     expect(allFields(config)[2]).toMatchObject({ columnSpan: 8, height: 60 });
   });
   it("adds a single-widget component as a loose widget sized for the interface", () => {
@@ -115,8 +117,10 @@ describe("component layout", () => {
     }) as DesignerBlock[];
     expect(copy.id).not.toBe(block.id);
     expect(copy.fields[1].id).not.toBe(block.fields[1].id);
-    expect(copy.fields[1].name).not.toBe(block.fields[1].name);
-    copy.fields[1].options.push("Khác");
-    expect(block.fields[1].options).toHaveLength(2);
+    expect((copy.fields[1] as InputField).name).not.toBe(
+      (block.fields[1] as InputField).name,
+    );
+    (copy.fields[1] as InputField).options.push("Khác");
+    expect((block.fields[1] as InputField).options).toHaveLength(2);
   });
 });
