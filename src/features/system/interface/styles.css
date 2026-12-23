@@ -29,6 +29,11 @@
   width: 22px;
   height: 28px;
 }
+.interface-resize-handle.interface-field-corner {
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+}
 .interface-resize-handle:focus-visible {
   outline: 2px solid #5146e5;
   outline-offset: 3px;
@@ -275,7 +280,8 @@
   .interface-form-grid > div {
     grid-column: 1 / -1 !important;
   }
-  .interface-resize-handle.horizontal {
+  .interface-resize-handle.horizontal,
+  .interface-resize-handle.interface-field-corner {
     display: none;
   }
   .interface-workspace {

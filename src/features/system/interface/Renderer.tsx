@@ -16,7 +16,7 @@ import { TimePicker } from "@designable-next/formily-antd-v6/lib/time-picker/ind
 import { Button, message, Slider as AntSlider, Rate as AntRate } from "antd";
 const Slider = connect(AntSlider);
 const Rate = connect(AntRate);
-import { toSchema, type DesignerConfig } from "./model";
+import { gridGap, toSchema, type DesignerConfig } from "./model";
 
 function Grid({
   columns,
@@ -34,6 +34,7 @@ function Grid({
       className="interface-form-grid"
       style={{
         gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+        columnGap: gridGap(columns),
         width,
         maxWidth: "100%",
         minHeight: height,

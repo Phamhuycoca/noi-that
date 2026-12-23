@@ -65,6 +65,11 @@ export const COMPONENT_COLUMNS = 12;
 export const MAX_FIELDS = 100;
 export const MIN_HEIGHT = 32;
 export const MAX_HEIGHT = 800;
+// Narrower widgets leave no room for their own controls on a 12-column grid.
+export const minSpan = (columns: number) =>
+  columns === COMPONENT_COLUMNS ? 2 : 1;
+export const gridGap = (columns: number) =>
+  columns === COMPONENT_COLUMNS ? 8 : undefined;
 export const isBlock = (item: DesignerItem): item is DesignerBlock =>
   item.kind === "Block";
 export const allFields = (config: DesignerConfig): DesignerField[] =>

@@ -15,6 +15,8 @@ import {
   emptyConfig,
   makeField,
   type ComponentKind,
+  type DesignerConfig,
+  type DesignerField,
 } from "./model";
 
 afterEach(() => {
@@ -208,7 +210,83 @@ it("refuses to save an empty component", async () => {
   expect(localStorage.getItem("orbit:interfaces:v2:empty-test")).toBeNull();
 });
 
-it.todo("saves a component made of several widgets");
+function openNewComponent(user: string) {
+  render(<InterfaceDesigner user={user} />);
+  fireEvent.click(screen.getByRole("tab", { name: /^Component của tôi/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Tạo component" }));
+}
+function saveComponent(user: string): DesignerConfig {
+  fireEvent.click(screen.getByRole("button", { name: "Lưu component" }));
+  return JSON.parse(localStorage.getItem(`orbit:interfaces:v2:${user}`)!)
+    .items[0].config;
+}
+
+it("saves a component made of several widgets", () => {
+  openNewComponent("several");
+  fireEvent.click(screen.getByRole("button", { name: "Thêm Ô nhập văn bản" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Thêm Danh sách lựa chọn" }),
+  );
+  expect(screen.getAllByRole("button", { name: /^Cấu hình / })).toHaveLength(2);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Nhân bản Ô nhập văn bản" }),
+  );
+  const config = saveComponent("several");
+  expect(config.columns).toBe(12);
+  expect(config.fields.map((field) => field.kind)).toEqual([
+    "Input",
+    "Input",
+    "Select",
+  ]);
+});
+
+it("resizes width and height independently and undoes each change", () => {
+  openNewComponent("resize");
+  fireEvent.click(screen.getByRole("button", { name: "Thêm Ô nhập văn bản" }));
+  const handle = () =>
+    screen.getByRole("button", { name: "Đổi kích thước Ô nhập văn bản" });
+  fireEvent.keyDown(handle(), { key: "ArrowRight" });
+  let field = saveComponent("resize").fields[0] as DesignerField;
+  expect(field.columnSpan).toBe(7);
+  expect(field.height).toBeUndefined();
+  fireEvent.keyDown(handle(), { key: "ArrowDown" });
+  field = saveComponent("resize").fields[0] as DesignerField;
+  expect(field.columnSpan).toBe(7);
+  expect(field.height).toBe(40);
+  fireEvent.click(screen.getByRole("button", { name: "Hoàn tác" }));
+  field = saveComponent("resize").fields[0] as DesignerField;
+  expect(field.height).toBeUndefined();
+  expect(field.columnSpan).toBe(7);
+});
+
+it("keeps widget widths between 2 and 12 columns", () => {
+  openNewComponent("limits");
+  fireEvent.click(screen.getByRole("button", { name: "Thêm Ô nhập văn bản" }));
+  const press = (key: string) => {
+    for (let i = 0; i < 12; i++)
+      fireEvent.keyDown(
+        screen.getByRole("button", { name: "Đổi kích thước Ô nhập văn bản" }),
+        { key },
+      );
+  };
+  press("ArrowLeft");
+  expect(saveComponent("limits").fields[0].columnSpan).toBe(2);
+  press("ArrowRight");
+  expect(saveComponent("limits").fields[0].columnSpan).toBe(12);
+});
+
+it("sets an exact widget height and returns to automatic", () => {
+  openNewComponent("height");
+  fireEvent.click(screen.getByRole("button", { name: "Thêm Ô nhập văn bản" }));
+  fireEvent.change(screen.getByLabelText("Chiều cao widget (px)"), {
+    target: { value: "120" },
+  });
+  expect((saveComponent("height").fields[0] as DesignerField).height).toBe(120);
+  fireEvent.click(screen.getByRole("button", { name: "Chiều cao tự động" }));
+  expect(
+    (saveComponent("height").fields[0] as DesignerField).height,
+  ).toBeUndefined();
+});
 
 it("validates required fields inside a component block", async () => {
   const { container } = render(
